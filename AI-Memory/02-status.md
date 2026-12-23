@@ -3,7 +3,7 @@
 Authoritative per-feature checklist vs spec: `../PROGRESS.md` (✅/🔶/⬜ with § refs). Summary below.
 
 ## Rust integration (2026-12-23) - LIVE and verified
-Commit 0571301 deployed (Backend, Frontend). On the server: `dashtor_native` loaded, 100k-record flatten 160 ms, 10k-row reply 62 -> 2 ms, refreshed dataset is Parquet v2, REST refresh gave the same 194 rows/27 cols. Nested lists are now stored as compact JSON text on refresh. Not tested live: uploading a new .xls/.ods (account is over its 20-dataset limit).
+Commit 0571301 deployed (Backend, Frontend). On the server: `dashtor_native` loaded, 100k-record flatten 160 ms, 10k-row reply 62 -> 2 ms, refreshed dataset is Parquet v2, REST refresh gave the same 194 rows/27 cols. Nested lists are now stored as compact JSON text on refresh. Uploads (.xls/.ods/.jsonl/.txt), record import and both failure cleanups passed on the server (run in the container against a /tmp database: METADATA_DB/ANALYTICS_DB/UPLOAD_DIR overridden, AUTH_ENABLED=false, DASHTOR_ENV_FILE='').
 Fixed 2026-12-23: failed record imports / uploads no longer leave a stray source or file (`services/ingest.new_source`, `tests/test_import_cleanup.py`).
 
 ## Done (high level)
