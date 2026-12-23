@@ -4,7 +4,7 @@ Authoritative per-feature checklist vs spec: `../PROGRESS.md` (✅/🔶/⬜ with
 
 ## Rust integration (2026-12-23) - LIVE and verified
 Commit 0571301 deployed (Backend, Frontend). On the server: `dashtor_native` loaded, 100k-record flatten 160 ms, 10k-row reply 62 -> 2 ms, refreshed dataset is Parquet v2, REST refresh gave the same 194 rows/27 cols. Nested lists are now stored as compact JSON text on refresh. Not tested live: uploading a new .xls/.ods (account is over its 20-dataset limit).
-Open bug (older): `/api/studio/records-to-dataset` leaves an orphan source + file when ingest fails (e.g. dataset limit).
+Fixed 2026-12-23: failed record imports / uploads no longer leave a stray source or file (`services/ingest.new_source`, `tests/test_import_cleanup.py`).
 
 ## Done (high level)
 Connectors (files, Postgres, MySQL, SQLite, REST, Google Sheets, URL) · schema profiling · cross-source blending + relationships ·

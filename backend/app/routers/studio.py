@@ -15,7 +15,7 @@ from ..core.store import store
 from ..services import audit
 from ..services import ai as ai_svc
 from ..services.http_proxy import ProxyError, check_url, fetch_pages, send
-from ..services.ingest import ingest_source
+from ..services.ingest import ingest_source, new_source
 from ..core import tenant
 
 router = APIRouter(prefix="/api/studio", tags=["studio"])
@@ -56,11 +56,14 @@ def records_to_dataset(body: RecordsIn):
     dest = tenant.upload_dir() / f"{stem}_{uuid.uuid4().hex[:6]}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(flat_ndjson(body.records, body.separator))
-    src = store.insert("datasources", {"name": dest.name, "type": "file", "config": {"path": str(dest)}})
     try:
-        ds = ingest_source(src, stem)
-    except ConnectorError as e:
-        raise HTTPException(400, str(e))
+        with new_source({"name": dest.name, "type": "file", "config": {"path": str(dest)}}) as src:
+            ds = ingest_source(src, stem)
+    except Exception as e:
+        dest.unlink(missing_ok=True)
+        if isinstance(e, ConnectorError):
+            raise HTTPException(400, str(e)) from e
+        raise
     audit.record("studio.dataset", entity_type="dataset", entity_id=ds["id"], detail=f"{stem} ({len(body.records)} records)")
     return ds
 

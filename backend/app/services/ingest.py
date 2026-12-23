@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import re
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Iterator
 
 from ..connectors import get_connector, ConnectorError
 from ..core.store import store, DEFAULT_ORG, DEFAULT_WS, DEFAULT_USER
@@ -19,6 +20,17 @@ from .engine import engine
 def safe_table_name(name: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9_]", "_", name.lower())[:30]
     return f"ds_{cleaned}_{uuid.uuid4().hex[:6]}"
+
+
+@contextmanager
+def new_source(fields: dict) -> Iterator[dict]:
+    """Register the source behind a new import; forget it again if the import fails (no stray sources)."""
+    src = store.insert("datasources", fields)
+    try:
+        yield src
+    except BaseException:
+        store.delete("datasources", src["id"])
+        raise
 
 
 def ingest_source(src: dict, friendly_name: str, discover_name: str | None = None,

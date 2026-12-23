@@ -10,7 +10,7 @@ from ..core.config import settings
 from ..core.store import store
 from ..services import audit, columnar, dataset_meta, disk, quota, refresh_jobs
 from ..services.engine import engine
-from ..services.ingest import ingest_source, refresh_dataset
+from ..services.ingest import ingest_source, refresh_dataset, new_source
 from ..services.refresh import age_minutes, is_overdue
 from ..core import tenant
 
@@ -50,10 +50,8 @@ async def upload(file: UploadFile, name: str | None = Form(None), folder: str | 
     dest = tenant.upload_dir() / filename
     try:
         _save_capped(file, dest)
-        src = store.insert("datasources", {
-            "name": filename, "type": "file", "config": {"path": str(dest)},
-        })
-        return _ingest(src, (name or '').strip() or dest.stem, name=name, folder=folder)
+        with new_source({"name": filename, "type": "file", "config": {"path": str(dest)}}) as src:
+            return _ingest(src, (name or '').strip() or dest.stem, name=name, folder=folder)
     finally:
         if quota.enforced():  # hosted: the Parquet copy is the dataset; keeping the original would double the storage
             dest.unlink(missing_ok=True)
