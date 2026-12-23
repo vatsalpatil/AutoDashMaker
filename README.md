@@ -20,6 +20,9 @@ npm run dev
 
 Open http://localhost:5174 — API docs at http://127.0.0.1:8001/docs
 
+Optional Rust speed-up (needs `cargo`), from `backend/`: `.venv\\Scripts\\python.exe -m pip install ./native`
+(see `docs/architecture/RUST.md`; the app also runs without it).
+
 ## Architecture
 
 ```

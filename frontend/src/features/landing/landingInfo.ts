@@ -40,7 +40,7 @@ export const UPLOAD_LIMITS: { value: string; label: string; note: string }[] = [
 ];
 
 export const UPLOAD_RULES: string[] = [
-  'Files: CSV, TSV, Excel (.xlsx, .xls), Parquet, JSON and NDJSON.',
+  'Files: CSV, TSV, Excel (.xlsx, .xls, .xlsb), OpenDocument (.ods), Parquet, JSON and NDJSON.',
   'Connections: PostgreSQL, MySQL, SQLite, REST APIs and web links (CSV / JSON).',
   'Your first row should hold column names; types (numbers, dates, text) are detected automatically.',
   'Data is stored compressed, so a 50 MB CSV usually takes far less of your 250 MB.',

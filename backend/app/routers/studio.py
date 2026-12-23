@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from ..connectors import ConnectorError
-from ..connectors.rest import flatten
+from ..core.native import flat_ndjson
 from ..core.config import settings
 from ..core.store import store
 from ..services import audit
@@ -52,17 +52,16 @@ def records_to_dataset(body: RecordsIn):
     """Flatten JSON records and register them as a dataset (a small JSON file + a file source behind it)."""
     if not body.records:
         raise HTTPException(400, "no records to import")
-    rows = [flatten(r, body.separator) for r in body.records]
     stem = re.sub(r"[^A-Za-z0-9_-]+", "_", body.name.strip()).strip("_") or "records"
     dest = tenant.upload_dir() / f"{stem}_{uuid.uuid4().hex[:6]}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(rows), encoding="utf-8")
+    dest.write_bytes(flat_ndjson(body.records, body.separator))
     src = store.insert("datasources", {"name": dest.name, "type": "file", "config": {"path": str(dest)}})
     try:
         ds = ingest_source(src, stem)
     except ConnectorError as e:
         raise HTTPException(400, str(e))
-    audit.record("studio.dataset", entity_type="dataset", entity_id=ds["id"], detail=f"{stem} ({len(rows)} records)")
+    audit.record("studio.dataset", entity_type="dataset", entity_id=ds["id"], detail=f"{stem} ({len(body.records)} records)")
     return ds
 
 

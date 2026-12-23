@@ -47,3 +47,5 @@ backend/data/secret.key
 .agents/
 .claude/skills/
 demo-data/
+# Rust build output
+backend/native/target/

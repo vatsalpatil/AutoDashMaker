@@ -1,0 +1,24 @@
+[package]
+name = "dashtor_native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "dashtor_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# abi3: one build works on every CPython >= 3.10, so the Docker build stage's Python version does not matter
+pyo3 = { version = "0", features = ["abi3-py310"] }
+# raw_value: values are copied through as text instead of being rebuilt in memory
+serde_json = { version = "1", features = ["raw_value"] }
+indexmap = { version = "2", features = ["serde"] }   # keeps the API's key order, overwrites like a Python dict
+
+[features]
+extension-module = ["pyo3/extension-module"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

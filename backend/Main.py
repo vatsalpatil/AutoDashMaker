@@ -44,7 +44,7 @@ app = FastAPI(title=settings.app_name, version="2.0.0", lifespan=lifespan)
 from app.core import errors as _errors  # noqa: E402
 _errors.install(app)   # every error: {detail, code, hint?}
 
-app.add_middleware(ApiGZipMiddleware, minimum_size=1024)
+app.add_middleware(ApiGZipMiddleware, minimum_size=1024, compresslevel=6)  # 9 (default) costs 3x the CPU for ~2% smaller
 app.add_middleware(MaintenanceMiddleware)  # backoffice maintenance switch: 503 for everyone but admins
 app.add_middleware(ActivityMiddleware)  # backoffice activity log: one row per API request
 app.add_middleware(UsageContext)   # tags each request with a feature + run id for AI usage tracking

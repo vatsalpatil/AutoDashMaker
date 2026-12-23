@@ -2,6 +2,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from ..core.fastjson import fast_json
 from ..core.security import UnsafeQueryError, quote_ident
 from ..core.store import store
 from ..services import ai_vision
@@ -54,7 +55,7 @@ def compile_(body: SpecIn):
     return {"sql": _compile(body.spec, body.upto)}
 
 
-@router.post("/run")
+@fast_json(router.post("/run"))
 def run(body: SpecIn):
     sql = _compile(body.spec, body.upto)
     from ..services import value_guard

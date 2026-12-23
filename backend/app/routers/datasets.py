@@ -5,6 +5,7 @@ from fastapi import APIRouter, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from ..connectors import ConnectorError
+from ..core.fastjson import fast_json
 from ..core.config import settings
 from ..core.store import store
 from ..services import audit, columnar, dataset_meta, disk, quota, refresh_jobs
@@ -186,7 +187,7 @@ def schema(dataset_id: str, fresh: bool = False):
     return out
 
 
-@router.get("/{dataset_id}/preview")
+@fast_json(router.get("/{dataset_id}/preview"))
 def preview(dataset_id: str, limit: int = 100):
     ds = store.get("datasets", dataset_id)
     if not ds:

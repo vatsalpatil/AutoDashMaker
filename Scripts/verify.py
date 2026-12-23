@@ -60,6 +60,10 @@ def _frontend_and_sizes() -> list[tuple[str, bool, str]]:
         ok, tail = run(ruff, BACKEND)
         out.append(("lint (undefined names, syntax)", ok, tail))
         print(f"  {'PASS' if ok else 'FAIL'}  lint", flush=True)
+    if shutil.which("cargo"):   # skipped (not failed) on a machine without Rust; app/core/native.py has a fallback
+        ok, tail = run([shutil.which("cargo"), "test", "--release"], BACKEND / "native")
+        out.append(("rust tests", ok, tail))
+        print(f"  {'PASS' if ok else 'FAIL'}  rust tests", flush=True)
     for label, script in (("file sizes", "check_file_sizes.py"), ("api types up to date", "gen_api_types.py"),
                           ("import boundaries", "check_imports.py")):
         if (ROOT / "Scripts" / script).exists():

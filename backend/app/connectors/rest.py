@@ -12,6 +12,7 @@ from urllib.parse import urljoin
 
 from . import paging
 from .base import DataConnector, ConnectorError, http_retry, redact
+from ..core.native import flat_ndjson
 from ..core.netguard import safe_client
 
 
@@ -99,7 +100,6 @@ class RestConnector(DataConnector):
         return paging.fetch_all(self._get, extract, self.config.get("pagination"))
 
     def _extract(self, data: Any, path: str) -> list[dict]:
-        sep = self.config.get("flatten_sep", ".")
         node = data
         if not (path or "").strip("."):
             found = find_records(data)  # smart default: no path given -> the best array in the reply
@@ -117,7 +117,7 @@ class RestConnector(DataConnector):
             node = [node]
         if not isinstance(node, list):
             raise ConnectorError(f"record_path '{path}' did not resolve to an array")
-        return [flatten(item, sep) for item in node if isinstance(item, dict)]
+        return [item for item in node if isinstance(item, dict)]   # flattened at ingest
 
     def test_connection(self) -> dict[str, Any]:
         try:
@@ -138,8 +138,8 @@ class RestConnector(DataConnector):
         rows, info = self._records()
         if not rows:
             raise ConnectorError("API returned no rows for the given record_path")
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(rows, f)
+        with tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False) as f:
+            f.write(flat_ndjson(rows, self.config.get("flatten_sep", ".")))
             tmp = f.name
         try:
             analytics_con.execute(
@@ -171,15 +171,3 @@ class GraphQLConnector(RestConnector):
         if isinstance(data, dict) and data.get("errors"):
             raise ConnectorError("GraphQL error: " + "; ".join(str(e.get("message", e)) for e in data["errors"])[:300])
         return data.get("data", data) if isinstance(data, dict) else data
-
-
-def flatten(obj: dict, sep: str = ".", prefix: str = "") -> dict:
-    """Nested objects become `a.b` (or `a_b`) columns; lists are kept as JSON text."""
-    out: dict[str, Any] = {}
-    for k, v in obj.items():
-        key = f"{prefix}{k}"
-        if isinstance(v, dict) and v:
-            out.update(flatten(v, sep, key + sep))
-        else:
-            out[key] = json.dumps(v) if isinstance(v, (list, dict)) else v
-    return out

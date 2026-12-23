@@ -4,6 +4,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from ..core.fastjson import fast_json
 from ..core.store import store
 from ..services import dash_data, lifecycle
 from ..services.lineage import dashboard_lineage
@@ -59,7 +60,7 @@ def dashboard_params(dashboard_id: str):
     return dash_data.param_controls(dashboard_id)
 
 
-@router.post("/{dashboard_id}/data")
+@fast_json(router.post("/{dashboard_id}/data"))
 def dashboard_data(dashboard_id: str, fresh: bool = False, body: DataIn | None = None):
     """Every chart widget's chart (spec) and data in ONE request (see services/dash_data.bundle)."""
     if not store.get("dashboards", dashboard_id):

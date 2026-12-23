@@ -41,7 +41,7 @@ def publish(con: duckdb.DuckDBPyConnection, staging: str, table: str) -> None:
     final = parquet_path(table)
     tmp = final.with_name(final.name + ".tmp")
     try:
-        con.execute(f"COPY {staging} TO '{_lit(tmp)}' (FORMAT parquet, COMPRESSION zstd)")
+        con.execute(f"COPY {staging} TO '{_lit(tmp)}' (FORMAT parquet, COMPRESSION zstd, PARQUET_VERSION v2)")
         new, old = tmp.stat().st_size, (final.stat().st_size if final.exists() else 0)
         try:
             quota.ensure_fits(new)  # keeping the old file as a version means the whole new file is extra

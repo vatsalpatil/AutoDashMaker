@@ -6,6 +6,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from ..core.fastjson import fast_json
 from ..core import tenant
 from ..core.auth import require_verified
 from ..services import audit, dash_data, shares, throttle
@@ -65,7 +66,7 @@ def public_dashboard(token: str, request: Request):
     return out
 
 
-@public_router.post("/{token}/data")
+@fast_json(public_router.post("/{token}/data"))
 def public_data(token: str, request: Request):
     s = _open(token, request)
     data = dash_data.bundle(s["dashboard_id"])

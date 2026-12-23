@@ -4,6 +4,7 @@ import re
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from ..core.fastjson import fast_json
 from ..core.config import settings
 from ..core.security import UnsafeQueryError, validate_readonly
 from ..services import sql_params
@@ -111,7 +112,7 @@ def format_query(body: FormatIn):
         raise HTTPException(400, str(e))
 
 
-@router.post("/run")
+@fast_json(router.post("/run"))
 def run_query(body: QueryIn):
     if not re.sub(r"--[^\n]*|/\*.*?\*/", "", body.sql, flags=re.S).strip(" ;\n\t\r"):
         raise HTTPException(400, "Write a query first (only comments or nothing to run).")
@@ -165,7 +166,7 @@ class RunCellIn(BaseModel):
     row_limit: int | None = None
 
 
-@router.post("/run-cell")
+@fast_json(router.post("/run-cell"))
 def run_cell(body: RunCellIn):
     """Run one notebook cell; earlier cells it references by name are chained in as CTEs."""
     if not 0 <= body.index < len(body.cells):

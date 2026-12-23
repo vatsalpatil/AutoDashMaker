@@ -10,7 +10,7 @@ export function SourcesPage() {
       <Note>Credentials are encrypted at rest and masked in every API response. Even you will see <code>••••</code> after saving a password.</Note>
       <H2>Supported source types</H2>
       <Table head={['type', 'Use it for', 'What you provide']} rows={[
-        ['file', 'CSV, TSV, JSON, Parquet, Excel (.xlsx/.xls)', 'Drag and drop the file (max 50 MB)'],
+        ['file', 'CSV, TSV, JSON, Parquet, Excel (.xlsx/.xls/.xlsb), OpenDocument (.ods)', 'Drag and drop the file (max 50 MB)'],
         ['postgres', 'PostgreSQL and compatibles: Supabase, Redshift, CockroachDB, Neon', 'host, port, database, user, password, SSL mode'],
         ['mysql', 'MySQL, MariaDB, TiDB, PlanetScale', 'host, port, database, user, password'],
         ['rest', 'Any JSON HTTP API', 'URL, method, headers, record path, pagination'],

@@ -2,6 +2,10 @@
 
 Authoritative per-feature checklist vs spec: `../PROGRESS.md` (✅/🔶/⬜ with § refs). Summary below.
 
+## Rust integration (2026-12-23)
+Done: crate + faster replies / REST import / Parquet v2 / .xls fix (`docs/architecture/RUST.md`).
+2026-12-23: user approved deploying including the Dockerfile Rust stage (never built locally; the server's build is the first test). Without the module the app uses the Python fallback.
+
 ## Done (high level)
 Connectors (files, Postgres, MySQL, SQLite, REST, Google Sheets, URL) · schema profiling · cross-source blending + relationships ·
 SQL+Polars transform pipelines → derived datasets · multi-provider AI (Ask, SQL assistant) · semantic layer + verified queries + feedback ·

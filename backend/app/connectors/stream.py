@@ -19,7 +19,8 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .base import ConnectorError, DataConnector
-from .rest import find_records, flatten
+from ..core.native import flatten
+from .rest import find_records
 from ..core.netguard import NetworkBlocked, ensure_public_host
 
 

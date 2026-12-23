@@ -13,7 +13,7 @@ const TILES: Tile[] = [
   { id: 'url', title: 'File from a link', blurb: 'A public URL to a data file', icon: <Link2 /> },
   { id: 'postgres', title: 'Database', blurb: 'Copy tables in, or query them live', icon: <Database />, tags: ['PostgreSQL', 'MySQL'] },
 ];
-const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.parquet,.json,.jsonl';
+const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.xlsb,.ods,.parquet,.json,.jsonl';
 
 function TileButton({ t, onClick, primary }: { t: Tile; onClick: () => void; primary?: boolean }) {
   return (

@@ -144,3 +144,6 @@ activity_log.country/region/city come from Cloudflare headers only (no IP-lookup
 - New backend tests: start with `from helpers import isolated, make_dataset; isolated()` BEFORE any `app` import (stores read env at import). `python Scripts/verify.py --only test_x` runs one; default runs all in parallel.
 - Changed a Pydantic request/response model? Run `backend/.venv/Scripts/python.exe Scripts/gen_api_types.py` (writes frontend/src/lib/api-schema.ts); verify.py fails "api types up to date" otherwise. Import types from `@/lib/api-schema` instead of hand-writing them.
 - Raise errors with `core.errors.AppError(status, message, code='area.reason', hint=...)`; the frontend throws `ApiError` with `.status`/`.code` — branch on code, never on message text.
+- `.xls` upload failed with 'Failed to open zip' -> DuckDB `read_xlsx` reads only .xlsx; old formats go through calamine (`FileConnector.CALAMINE`).
+- Rust change has no effect -> the venv holds the built wheel: `pip install ./native` again (from backend/).
+- A serde_json `Value` tree made flatten as slow as Python; keep `RawValue` slices.

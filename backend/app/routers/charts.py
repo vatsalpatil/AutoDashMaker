@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Any
 
+from ..core.fastjson import fast_json
 from ..core.store import store
 from ..services import ai as ai_svc, chart_suggest_ai, lifecycle
 from ..services.engine import engine
@@ -52,7 +53,7 @@ def get_chart(chart_id: str):
     return c
 
 
-@router.get("/{chart_id}/data")
+@fast_json(router.get("/{chart_id}/data"))
 def chart_data(chart_id: str, fresh: bool = False):
     """Run the chart's query (cached for a few minutes; `fresh=true` bypasses the cache)."""
     c = store.get("charts", chart_id)

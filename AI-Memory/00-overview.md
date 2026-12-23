@@ -11,6 +11,7 @@ Spec: `Plan/smart-data-platform-requirements.md` (huge; `§N` refs). Feature che
 ## Stack
 - Backend: Python, FastAPI, DuckDB (analytics DB + metadata DB), Polars, sqlglot (SQL guard), httpx, pydantic-settings.
 - Frontend: Vite + React 19 + TypeScript, react-router v6, three.js (landing page 3D only, lazy), **Tailwind v4**, **shadcn/ui (Base UI flavour, preset `base-nova`) + ReUI registry** (`@reui`), Recharts, react-grid-layout, lucide-react. (Astryx was removed 2026-10-02.)
+- Rust: optional PyO3 crate `backend/native` (build: `pip install ./native` from backend/, after every .rs change). Rules + numbers: `docs/architecture/RUST.md`.
 - AI providers: Gemini (default), OpenAI, Anthropic, Groq, OpenRouter — keys stored in DB table `ai_providers`, set via Settings page.
 
 ## Run (Windows) - NO bat/ps1 launchers; demo data: `backend/.venv/Scripts/python.exe Scripts/seed_demo.py [--load] [--scale 0.1]`; the user runs these two commands in the IDE (Antigravity) terminals
