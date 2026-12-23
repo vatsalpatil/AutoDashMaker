@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { sendToAsk } from '@/lib/askHandoff';
-import { BarChart3, ExternalLink, GripVertical, Maximize2, MessageSquare, Settings2, Table2, X } from 'lucide-react';
+import { downloadRows } from '@/lib/exportRows';
+import { BarChart3, Download, ExternalLink, GripVertical, Maximize2, MessageSquare, Settings2, Table2, X } from 'lucide-react';
 import { useMeasure } from '@/hooks/useMeasure';
 import type { Widget } from '@/lib/types';
 import { useWidgetData } from './useWidgetData';
@@ -101,6 +102,11 @@ export function WidgetView({
           >
             {view === 'chart' ? <Table2 className="h-4 w-4" /> : <BarChart3 className="h-4 w-4" />}
           </button>
+          {!!data?.rows.length && (
+            <button onClick={() => downloadRows('csv', data.columns, data.rows, titleOverride ?? chart?.name ?? 'widget')} className="text-muted-foreground/70 hover:text-blue-500" aria-label="Download CSV" title="Download CSV">
+              <Download className="h-4 w-4" />
+            </button>
+          )}
           {chart?.spec.type === 'kpi' && (
             <button onClick={explain} className="text-muted-foreground/70 hover:text-blue-500" aria-label="Explain this change" title="Explain this change">
               <MessageSquare className="h-4 w-4" />
