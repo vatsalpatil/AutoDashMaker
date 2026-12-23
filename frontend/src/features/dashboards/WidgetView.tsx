@@ -55,7 +55,7 @@ export function WidgetView({
   onFullscreen: () => void;
   onSettings: () => void;
 }) {
-  const { chart } = useWidgetData(widget.chart_id);
+  const { chart, data } = useWidgetData(widget.chart_id);
   const [view, setView] = useState<'chart' | 'table'>('chart');
   const [fit, setFit] = useState(true); // fit = auto-resize to widget; scroll = natural size + scroll
   const [bodyRef, bodySize] = useMeasure();
@@ -69,7 +69,7 @@ export function WidgetView({
   }, [auto, content.h, widget.id, reportHeight]);
 
   const navigate = useNavigate();
-  const explain = () => { sendToAsk(`Why did ${chart?.name ?? widget.title} change? Compare the latest month with the one before and show the biggest drivers.`); navigate('/ask'); };
+  const explain = () => { sendToAsk(`Why did ${chart?.name ?? widget.title} change? Compare the latest month with the one before and show the biggest drivers.${data?.sql ? ` The number comes from this query, so use its formula:\n${data.sql}` : ''}`); navigate('/ask'); };
 
   const bodyOverflow = view === 'table' ? 'overflow-auto' : fit ? 'overflow-hidden' : 'overflow-auto';
   const s = widget.settings ?? {};
