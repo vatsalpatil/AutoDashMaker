@@ -452,3 +452,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 - 2026-12-23 · (deploy) · 0571301 pushed and verified live: Rust stage builds on the server, speedups confirmed. Server is x86_64 at 187.127.181.189.
 - 2026-12-23 · services/ingest, routers/studio+datasets, test_import_cleanup(new) · Failed import or upload removes its source (and record file).
 - 2026-12-23 · utils.ts(serverDate), AlertCard, NotificationBell, store.py(UTC), alerts.py, attention.py, dash_profile.py, MetricCard · live data check: times shown in local zone; alerts notify only on turning triggered; badge 99+; plain alert wording; a month ending 28th is no longer treated as partial.
+- 2026-12-23 · services/channels+hooks, routers/channels+webhooks, Settings>Integrations, Notifications + Scheduled jobs pages, alert trend/edit, date-range filter, explain button, month names on number cards, card lists -> ResourceList tables.

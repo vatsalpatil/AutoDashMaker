@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { BarChart3, ExternalLink, GripVertical, Maximize2, Settings2, Table2, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { sendToAsk } from '@/lib/askHandoff';
+import { BarChart3, ExternalLink, GripVertical, Maximize2, MessageSquare, Settings2, Table2, X } from 'lucide-react';
 import { useMeasure } from '@/hooks/useMeasure';
 import type { Widget } from '@/lib/types';
 import { useWidgetData } from './useWidgetData';
@@ -67,6 +68,9 @@ export function WidgetView({
     if (auto && content.h > 0) reportHeight!(widget.id, content.h + (headRef.current?.offsetHeight ?? 28) + 4 + 24 + 12);   // + header gap, card + cell padding
   }, [auto, content.h, widget.id, reportHeight]);
 
+  const navigate = useNavigate();
+  const explain = () => { sendToAsk(`Why did ${chart?.name ?? widget.title} change? Compare the latest month with the one before and show the biggest drivers.`); navigate('/ask'); };
+
   const bodyOverflow = view === 'table' ? 'overflow-auto' : fit ? 'overflow-hidden' : 'overflow-auto';
   const s = widget.settings ?? {};
   const titleOverride = typeof s.title === 'string' && s.title.trim() !== '' ? s.title : null;
@@ -97,6 +101,11 @@ export function WidgetView({
           >
             {view === 'chart' ? <Table2 className="h-4 w-4" /> : <BarChart3 className="h-4 w-4" />}
           </button>
+          {chart?.spec.type === 'kpi' && (
+            <button onClick={explain} className="text-muted-foreground/70 hover:text-blue-500" aria-label="Explain this change" title="Explain this change">
+              <MessageSquare className="h-4 w-4" />
+            </button>
+          )}
           {view === 'chart' && (
             <button
               onClick={() => setFit((f) => !f)}

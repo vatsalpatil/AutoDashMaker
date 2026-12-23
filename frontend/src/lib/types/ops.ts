@@ -16,6 +16,7 @@ export interface Alert {
   last_value?: number | null;
   last_status?: 'ok' | 'triggered' | 'error' | null;
   created_at?: string;
+  history?: number[];   // last values, oldest first
 }
 
 export interface AlertRun {

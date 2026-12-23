@@ -5,7 +5,7 @@ import type { ColumnInfo } from '../dashboardFilters';
 import type { PinnedFilter, PinnedKind } from './pinnedModel';
 
 const pretty = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-const KIND_LABEL: Record<PinnedKind, string> = { select: 'Pick a value', year: 'Year', month: 'Month' };
+const KIND_LABEL: Record<PinnedKind, string> = { select: 'Pick a value', year: 'Year', range: 'Date range', month: 'Month' };
 
 /** Owner's dialog: pin a field as a labelled dropdown, choose whether it filters every tab or only one tab. */
 export function ManageFiltersDialog({ open, onClose, filters, columns, pages, activePage, onSave }: {
@@ -64,7 +64,7 @@ export function ManageFiltersDialog({ open, onClose, filters, columns, pages, ac
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">Filter by
             <select value={kind} onChange={(e) => setKind(e.target.value as PinnedKind)} className={sel} disabled={!date}>
-              <option value="select">Pick a value</option>{date && <><option value="year">Year</option><option value="month">Month</option></>}
+              <option value="select">Pick a value</option>{date && <><option value="range">Date range (from – to)</option><option value="year">Year</option><option value="month">Month</option></>}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">Applies to

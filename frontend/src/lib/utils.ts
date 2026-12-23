@@ -22,6 +22,12 @@ export function timeAgo(iso: string | null | undefined): string {
   return `${Math.floor(s / 86400)} d ago`;
 }
 
+/** '2025-12' or '2025-12-01' -> 'Dec 2025'; `back` steps that many months earlier. */
+export function monthName(period: string, back = 0): string {
+  const [y, m] = period.split('-').map(Number);
+  return new Date(y, m - 1 - back, 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+}
+
 /** '2023-10-01T00:00:00' -> '2023-10-01' (a database date that arrives as a midnight timestamp); anything else is returned unchanged. */
 export const plainDate = (s: string): string => s.replace(/^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.0+)?$/, '$1');
 

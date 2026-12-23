@@ -13,6 +13,7 @@ from typing import Any
 
 from ...core.store import store, DEFAULT_WS
 from ...services.engine import engine
+from ...services import channels
 from ...core import tenant
 
 log = logging.getLogger("alerts")
@@ -106,6 +107,7 @@ def evaluate_alert(alert: dict[str, Any]) -> dict[str, Any]:
         store.insert("notifications", {
             "workspace_id": DEFAULT_WS, "alert_id": alert["id"], "message": msg,
         })
+        channels.broadcast("Dashtor alert", msg)
     return run
 
 

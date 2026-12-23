@@ -34,3 +34,11 @@ test('options and summary', () => {
 test('"All ..." labels read naturally', () => {
   assert.deepEqual(['Country', 'Year', 'Category', 'Status', 'Day'].map(allLabel), ['All Countries', 'All Years', 'All Categories', 'All Status', 'All Days']);
 });
+
+// date range: either end may be blank; month-precision rows compare by month
+{
+  const f = [{ id: 'r', field: 'd', label: 'Date', kind: 'range' as const, scope: 'all' }];
+  const pass = (d: string, range: string) => rowPasses({ d }, f, { r: range });
+  if (!pass('2025-03-10', '2025-03-01..2025-03-31') || pass('2025-04-01', '2025-03-01..2025-03-31')) throw new Error('range bounds');
+  if (!pass('2025-03', '2025-03-15..') || pass('2025-02-28', '2025-03-01..') || !pass('2024-01-01', '..2025-01-01')) throw new Error('open range');
+}

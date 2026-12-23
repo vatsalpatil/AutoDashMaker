@@ -77,7 +77,7 @@ class ActivityMiddleware:
             headers = dict(scope.get("headers") or [])
             c = _claims(headers)
             row = {"user_id": c.get("sub") or ("local" if not headers.get(b"authorization") else None), "email": c.get("email"),
-                   "method": scope.get("method"), "path": path[:300], "status": status[0],
+                   "method": scope.get("method"), "path": "/api/hooks/…" if path.startswith("/api/hooks/") else path[:300], "status": status[0],
                    "ms": round((time.perf_counter() - t0) * 1000, 1), "ip": _ip(scope, headers),
                    "user_agent": headers.get(b"user-agent", b"").decode(errors="ignore")[:200], **_location(headers)}
             try:

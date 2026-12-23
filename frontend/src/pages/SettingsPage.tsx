@@ -4,6 +4,8 @@ import { Loading } from '@/components/common/Loading';
 import { Tab, TabList } from '@/components/ui/kit';
 import AiSettings from '@/features/ai/AiSettings';
 import AiUsagePanel from '@/features/ai/usage/AiUsagePanel';
+import ChannelSettings from '@/features/settings/ChannelSettings';
+import WebhookSettings from '@/features/settings/WebhookSettings';
 import { useAuth } from '@/features/auth/AuthProvider';
 import AccountSettings from '@/features/settings/AccountSettings';
 import ConnectAiSettings from '@/features/settings/connect-ai/ConnectAiSettings';
@@ -14,6 +16,7 @@ const TABS = [
   { id: 'ai', label: 'AI models', hint: 'Choose and key the AI providers that power Ask, chart and dashboard generation.' },
   { id: 'usage', label: 'AI usage', hint: 'Tokens and requests used per provider, so you can watch cost.' },
   { id: 'connect', label: 'Connect your AI', hint: 'Let external AI tools (e.g. MCP clients) query your data through this app.' },
+  { id: 'integrations', label: 'Integrations', hint: 'Send notifications to other apps and receive rows from them.' },
   { id: 'appearance', label: 'Appearance', hint: 'Theme and colours for the whole app.' },
   { id: 'account', label: 'Account', hint: 'Your profile, contact details and account deletion.' },
 ] as const;
@@ -36,6 +39,7 @@ export default function SettingsPage() {
         {active === 'ai' && <AiSettings />}
         {active === 'usage' && <AiUsagePanel />}
         {active === 'connect' && <ConnectAiSettings />}
+        {active === 'integrations' && <><ChannelSettings /><WebhookSettings /></>}
         {active === 'appearance' && <ThemeSettings />}
         {active === 'account' && <AccountSettings />}
       </Suspense>

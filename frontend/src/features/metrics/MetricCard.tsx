@@ -1,6 +1,6 @@
 import { MessageSquare, Pin, PinOff, TrendingDown, TrendingUp } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui/kit';
-import { cn } from '@/lib/utils';
+import { cn, monthName } from '@/lib/utils';
 import type { MetricValue } from '@/lib/types';
 import { formatValue, trendDelta } from './metricModel';
 import { Sparkline } from './Sparkline';
@@ -15,6 +15,8 @@ export function MetricCard({ metric, value, datasetName, pinned, busy, onAsk, on
 }) {
   const delta = value ? trendDelta(value.trend) : null;
   const filters = metric.filters ?? [];
+  const latest = value?.trend.at(-1)?.period;
+  const asOf = latest && /^\d{4}-\d{2}/.test(latest) ? `${monthName(latest)} vs ${monthName(latest, 1)}` : 'latest month vs the one before';
   const how = `${metric.expression}${filters.length > 0 ? ` WHERE ${filters.join(' AND ')}` : ''}`;
   return (
     <Card padding={4} className="group flex flex-col gap-2">
@@ -34,8 +36,8 @@ export function MetricCard({ metric, value, datasetName, pinned, busy, onAsk, on
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold tabular-nums">{formatValue(value.value)}</span>
             {delta !== null && (
-              <span className={cn('inline-flex items-center gap-0.5 text-xs font-medium', delta >= 0 ? 'text-success' : 'text-destructive')} title="Latest month vs the month before">
-                {delta >= 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}{Math.abs(delta).toFixed(1)}% latest month vs the one before
+              <span className={cn('inline-flex items-center gap-0.5 text-xs font-medium', delta >= 0 ? 'text-success' : 'text-destructive')} title={asOf}>
+                {delta >= 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}{Math.abs(delta).toFixed(1)}% {asOf}
               </span>
             )}
           </div>

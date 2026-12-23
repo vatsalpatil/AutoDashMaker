@@ -59,6 +59,20 @@ export function PinnedFiltersBar({ filters, columns, draft, setDraft, params, pa
           const info = columns[f.field];
           const seen = f.kind === 'select' ? [...(info?.values ?? [])] : [...(info?.months ?? [])];
           const Icon = f.scope === 'all' ? Globe : PanelTop;
+          if (f.kind === 'range') {
+            const [from = '', to = ''] = (draft[f.id] ?? '').split('..');
+            const change = (a: string, b: string) => setDraft({ ...draft, [f.id]: a || b ? `${a}..${b}` : '' });
+            return (
+              <div key={f.id} className="flex flex-col gap-1">
+                <span className={LABEL} title={f.scope === 'all' ? 'Applies on every tab' : 'Applies on this tab only'}><Icon className="size-3" />{f.label}</span>
+                <span className="flex items-center gap-1">
+                  <input type="date" value={from} onChange={(e) => change(e.target.value, to)} aria-label={`${f.label} from`} className={cn(FIELD, from && 'border-primary')} />
+                  <span className="text-xs text-muted-foreground">to</span>
+                  <input type="date" value={to} onChange={(e) => change(from, e.target.value)} aria-label={`${f.label} to`} className={cn(FIELD, to && 'border-primary')} />
+                </span>
+              </div>
+            );
+          }
           return (
             <label key={f.id} className="flex min-w-36 flex-col gap-1">
               <span className={LABEL} title={f.scope === 'all' ? 'Applies on every tab' : 'Applies on this tab only'}><Icon className="size-3" />{f.label}</span>

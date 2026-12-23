@@ -20,6 +20,8 @@ const DashboardDetailPage = lazy(() => import('@/pages/DashboardDetailPage'));
 const DashboardLayoutPage = lazy(() => import('@/pages/DashboardLayoutPage'));
 const ReportsPage = lazy(() => import('@/pages/ReportsPage'));
 const AlertsPage = lazy(() => import('@/pages/AlertsPage'));
+const JobsPage = lazy(() => import('@/pages/JobsPage'));
+const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'));
 const QualityPage = lazy(() => import('@/pages/QualityPage'));
 const ActivityPage = lazy(() => import('@/pages/ActivityPage'));
 const MemoryPage = lazy(() => import('@/pages/MemoryPage'));
@@ -55,6 +57,8 @@ export default function App() {
         <Route path="/dashboards/:id" element={<DashboardDetailPage />} />
         <Route path="/dashboards/:id/layout" element={<DashboardLayoutPage />} />
         <Route path="/alerts" element={<AlertsPage />} />
+        <Route path="/jobs" element={<JobsPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/quality" element={<QualityPage />} />
         <Route path="/activity" element={<ActivityPage />} />

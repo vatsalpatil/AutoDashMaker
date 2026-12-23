@@ -97,3 +97,6 @@ Ollama on the user's PC: qwen2.5-coder:3b-base (autocomplete), 3b-instruct (Loca
 Full lifecycle verified live with a 5-table sales demo: upload → relationships → quality/tests → Ask (correct joins +
 'Completed') → notebook + agent → Query Builder → combine → 33-widget AI dashboard (score 100) → key number → alert →
 report → share link (revoked). Live AI model: OpenRouter gemma-4-26b free (≈50 req/day). Open: see session file.
+
+## Added 2026-12-23
+Outgoing channels (email to own address, Slack/Teams, Telegram, WhatsApp via own Twilio): `services/channels.py`. Incoming webhooks `POST /api/hooks/{token}`: `services/hooks.py`. Pages `/notifications`, `/jobs`. Alerts/Reports are tables. **User prefers tabular lists over card lists** (use `ResourceList` view="table", `expanded` for row details).

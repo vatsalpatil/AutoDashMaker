@@ -15,6 +15,7 @@ from typing import Any
 
 from ..core.security import redact_secrets
 from ..core.store import store
+from . import channels
 from .ingest import refresh_dataset
 from ..core import tenant
 
@@ -63,6 +64,10 @@ def refresh_one(ds: dict[str, Any]) -> bool:
         fails = _backoff.get(ds["id"], (0, 0.0))[0] + 1
         _backoff[ds["id"]] = (fails, time.time() + min(MAX_BACKOFF_S, 300 * 2 ** (fails - 1)))
         store.update("datasets", ds["id"], {"last_refresh_error": detail[:500]})
+        if fails == 1:   # say it once; later failures of the same run of errors stay on the dataset
+            msg = f"Sync failed for {ds.get('name') or ds['id']}: {detail[:200]}"
+            store.insert("notifications", {"workspace_id": ds.get("workspace_id"), "alert_id": None, "message": msg})
+            channels.broadcast("Dashtor sync", msg)
         log.warning("auto-refresh of %s failed (%d in a row): %s", ds["id"], fails, detail)
         return False
     _backoff.pop(ds["id"], None)

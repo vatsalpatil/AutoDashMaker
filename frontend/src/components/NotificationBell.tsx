@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { api } from '@/lib/api';
 import type { AppNotification } from '@/lib/types';
 import { timeAgo } from '@/lib/utils';
@@ -68,6 +69,7 @@ export function NotificationBell() {
               Mark all read
             </button>
           </div>
+          <Link to="/notifications" onClick={() => setOpen(false)} className="block border-b border-border px-3 py-1.5 text-xs text-primary hover:underline">See all, grouped</Link>
           <div className="max-h-80 overflow-auto">
             {recent.length === 0 ? (
               <p className="p-4 text-sm text-muted-foreground">No notifications.</p>

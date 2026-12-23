@@ -156,7 +156,7 @@ _PREV = re.compile(r"prev|previous|last_|before|prior", re.I)
 
 def kpi_options(cols: list[str], rows: list[dict]) -> dict[str, Any]:
     """KPI options read from the result's aliases: a 'previous' column -> value vs previous with growth; ratio/pct aliases -> format."""
-    main = next((c for c in cols if not _PREV.search(c)), cols[0])
+    main = next((c for c in cols if not _PREV.search(c) and c.lower() != "period"), cols[0])
     # the card header already shows the widget title, so the alias label would only repeat it (and push the delta lines out of the card)
     opts: dict[str, Any] = {"numberFormat": "ratio" if "ratio" in main.lower() else "compact", "kpiAlign": "left", "showLabel": False}
     if re.search(r"pct|percent|rate|share|margin|growth", main, re.I):

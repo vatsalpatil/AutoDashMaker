@@ -5,21 +5,28 @@ import { Button, Card, TextArea, TextInput } from '@/components/ui/kit';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { api } from '@/lib/api';
 import type { AlertIn } from '@/lib/api-schema';
-import type { Dataset } from '@/lib/types';
+import type { Alert, Dataset } from '@/lib/types';
 import { OPERATORS } from './alertOps';
 
 const EMPTY = { name: '', dataset_id: '', metric_sql: '', operator: 'gt', threshold: '', schedule_minutes: '60' };
 
 /** "Create alert" card: a name, the dataset, a one-number SQL metric, a rule and a schedule. */
-export function AlertForm({ datasets, onCreated }: { datasets: Dataset[]; onCreated: () => void }) {
-  const [form, setForm] = useState(EMPTY);
+export function AlertForm({ datasets, onCreated, edit, onCancel }: { datasets: Dataset[]; onCreated: () => void; edit?: Alert; onCancel?: () => void }) {
+  const [form, setForm] = useState(() => (edit
+    ? { name: edit.name, dataset_id: edit.dataset_id ?? '', metric_sql: edit.metric_sql, operator: edit.operator, threshold: String(edit.threshold), schedule_minutes: String(edit.schedule_minutes) }
+    : EMPTY));
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
-  useEffect(() => { if (!form.dataset_id && datasets.length > 0) set({ dataset_id: datasets[0].id }); }, [datasets, form.dataset_id]);
+  useEffect(() => { if (!edit && !form.dataset_id && datasets.length > 0) set({ dataset_id: datasets[0].id }); }, [datasets, form.dataset_id]);
 
   const [note, setNote] = useState<string | null>(null);
   const [create, { busy, error }] = useAsyncAction(async () => {
     // typed from the backend model (lib/api-schema.ts is generated): a renamed field fails the build, not production
     const body: AlertIn = { ...form, threshold: Number(form.threshold), schedule_minutes: Number(form.schedule_minutes) };
+    if (edit) {
+      await api.patch(`/alerts/${edit.id}`, { ...body, dataset_id: form.dataset_id || null, active: edit.active });
+      onCreated();
+      return;
+    }
     const saved = await api.post<{ note?: string }>('/alerts', body);
     setNote(saved.note ?? null);   // e.g. the text value's spelling was matched to the data
     set({ name: '', metric_sql: '', threshold: '' });
@@ -28,7 +35,7 @@ export function AlertForm({ datasets, onCreated }: { datasets: Dataset[]; onCrea
 
   return (
     <Card padding={4}>
-      <h2 className="mb-3 font-semibold">Create alert</h2>
+      <h2 className="mb-3 font-semibold">{edit ? `Edit ${edit.name}` : 'Create alert'}</h2>
       <ErrorBanner message={error} />
       {note && <p className="mb-3 rounded-lg bg-info/10 px-3 py-2 text-sm text-info">Alert saved. {note}</p>}
       <div className="grid gap-3 md:grid-cols-2">
@@ -50,8 +57,9 @@ export function AlertForm({ datasets, onCreated }: { datasets: Dataset[]; onCrea
         </div>
       </div>
       <div className="mt-4">
-        <Button variant="primary" label={busy ? 'Creating…' : 'Create alert'} onClick={() => create()}
-          isDisabled={busy || !form.name.trim() || !form.dataset_id || !form.metric_sql.trim() || !form.threshold} />
+        <Button variant="primary" label={busy ? 'Saving…' : edit ? 'Save changes' : 'Create alert'} onClick={() => create()}
+          isDisabled={busy || !form.name.trim() || (!edit && !form.dataset_id) || !form.metric_sql.trim() || !form.threshold} />
+        {onCancel && <Button className="ml-2" variant="secondary" label="Cancel" onClick={onCancel} />}
       </div>
     </Card>
   );

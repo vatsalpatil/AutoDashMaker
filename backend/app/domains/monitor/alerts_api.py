@@ -45,7 +45,14 @@ def _check(body: AlertIn):
 
 @router.get("")
 def list_alerts():
-    return store.list("alerts")
+    alerts = store.list("alerts")
+    history: dict[str, list] = {a["id"]: [] for a in alerts}
+    if history:   # the last 30 values of each, oldest first, for the card's trend line
+        marks = ", ".join("?" * len(history))
+        for r in store.list("alert_runs", where=f"alert_id IN ({marks}) AND value IS NOT NULL", params=list(history), order="created_at DESC"):
+            if len(history[r["alert_id"]]) < 30:
+                history[r["alert_id"]].insert(0, r["value"])
+    return [{**a, "history": history[a["id"]]} for a in alerts]
 
 
 @router.post("")
@@ -105,6 +112,18 @@ def notifications(unread_only: bool = False):
 @router.post("/notifications/{notif_id}/read")
 def mark_read(notif_id: str):
     store.update("notifications", notif_id, {"read": True})
+    return {"ok": True}
+
+
+class ReadMany(BaseModel):
+    ids: list[str]
+
+
+@router.post("/notifications/read-many")
+def mark_many_read(body: ReadMany):
+    if body.ids:
+        marks = ", ".join("?" * len(body.ids))
+        store.execute(f"UPDATE notifications SET read = TRUE WHERE workspace_id = ? AND id IN ({marks})", [tenant.current(), *body.ids])
     return {"ok": True}
 
 

@@ -18,7 +18,7 @@ from ...core.store import DEFAULT_WS, store
 from ...services.engine import engine
 from ...core import tenant
 
-from ...services import sql_errors
+from ...services import channels, sql_errors
 
 log = logging.getLogger("reports")
 KEEP_RUNS = 10
@@ -55,6 +55,7 @@ def run_report(report: dict[str, Any]) -> dict[str, Any]:
     saved = store.insert("report_runs", run)
     store.update("reports", report["id"], {"last_run_at": datetime.now(timezone.utc), "last_status": run["status"], "last_rows": run["row_count"]})
     store.insert("notifications", {"workspace_id": DEFAULT_WS, "alert_id": None, "message": f"Report ready — {run['message']}" if run["status"] == "ok" else run["message"]})
+    channels.broadcast("Dashtor report", run["message"])
     _prune(report["id"])
     if report.get("webhook_url"):
         try:

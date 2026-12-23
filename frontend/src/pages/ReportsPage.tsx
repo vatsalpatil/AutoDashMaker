@@ -2,8 +2,8 @@ import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { Loading } from '@/components/common/Loading';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/ui/kit';
-import { ReportCard } from '@/features/reports/ReportCard';
 import { ReportForm } from '@/features/reports/ReportForm';
+import { ReportsTable } from '@/features/reports/ReportsTable';
 import type { Report } from '@/features/reports/types';
 import { useApi } from '@/hooks/useApi';
 
@@ -17,7 +17,7 @@ export default function ReportsPage() {
       <ReportForm onCreated={reports.reload} />
       {reports.data.length === 0
         ? <EmptyState title="No reports yet" description="A report re-runs a read-only query every N minutes (1440 = daily, 10080 = weekly), keeps each result as a CSV and can POST a summary to an optional webhook. Fill in a name, the query and the interval above, then press Create report." />
-        : reports.data.map((r) => <ReportCard key={r.id} report={r} onChanged={reports.reload} />)}
+        : <ReportsTable reports={reports.data} onChanged={reports.reload} />}
     </div>
   );
 }

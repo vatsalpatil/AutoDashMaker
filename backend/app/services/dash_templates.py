@@ -15,7 +15,7 @@ TEMPLATES: dict[str, dict] = {
             "Rank the dimensions by usefulness (few blanks, 3-500 distinct values, e.g. product, region, salesperson): dim1 is the best, dim2 "
             "the second, dim3 the third. 'Current' and 'previous' mean the latest COMPLETE period in the data and the one before, never the "
             "clock date. Without a date column skip every current/previous and time widget.\n"
-            "overview: 6-8 KPIs: total of the main measure WITH its previous-period value (columns value, prev_value), units/quantity with "
+            "overview: 6-8 KPIs: total of the main measure WITH its previous-period value (columns value, prev_value, period = first day of the latest complete month as a DATE), units/quantity with "
             "prev, average per record or per unit, record count, a ratio or margin when two measures allow it (alias ending _ratio or _pct), "
             "and 2 text KPIs (one row, one text column: the top value of dim1 and of dim2); then a composed monthly trend of the main measure "
             "and a second measure; a pie share of dim1 (max 8 slices).\n"

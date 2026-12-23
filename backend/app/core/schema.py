@@ -132,6 +132,14 @@ CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY, workspace_id TEXT, alert_id TEXT,
     message TEXT, read BOOLEAN DEFAULT FALSE, created_at TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS channels (
+    id TEXT PRIMARY KEY, workspace_id TEXT, kind TEXT, name TEXT, config TEXT, active BOOLEAN DEFAULT TRUE,
+    last_error TEXT, created_at TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS hooks (
+    id TEXT PRIMARY KEY, workspace_id TEXT, name TEXT, token_hash TEXT, prefix TEXT, dataset_id TEXT, file_name TEXT,
+    last_at TIMESTAMP, created_at TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS relationships (
     id TEXT PRIMARY KEY, workspace_id TEXT,
     left_dataset_id TEXT, left_column TEXT,

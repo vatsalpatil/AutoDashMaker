@@ -4,6 +4,7 @@ import { ChartContainer } from '@/components/ui/chart';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useMeasure } from '@/hooks/useMeasure';
 import type { ChartSpec, QueryResult } from '@/lib/types';
+import { monthName } from '@/lib/utils';
 import { exactValue, formatValue, opt, toNumber, type Opts } from '../format';
 
 const LABEL_SIZE: Record<string, string> = { sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-lg' };
@@ -34,6 +35,10 @@ export function KpiCard({ spec, result, o, height }: { spec: ChartSpec; result: 
   const prev = prevCol && last && last[prevCol] != null ? toNumber(last[prevCol]) : rows.length > 1 ? toNumber(rows[rows.length - 2][y]) : null;
   const delta = prev !== null && prev !== 0 ? (toNumber(value) - prev) / Math.abs(prev) : null;
   const good = delta === null ? true : (delta >= 0) === (opt.str(o.deltaGood, 'up') === 'up');
+  // a `period` column (first day of the latest month) names the months being compared
+  const period = typeof last?.period === 'string' && /^\d{4}-\d{2}-01/.test(last.period) ? last.period : null;
+  const nowName = period ? monthName(period) : null;
+  const beforeName = period ? monthName(period, 1) : opt.str(o.previousLabel, 'previous');
   const align = ALIGN[opt.str(o.kpiAlign, 'center') as keyof typeof ALIGN] ?? ALIGN.center;
   const color = ruleColor(toNumber(value), opt.str(o.valueRules, '')) ?? (typeof o.valueColor === 'string' && o.valueColor ? o.valueColor : undefined);
   const spark = o.showSparkline === true && rows.length > 2;
@@ -76,11 +81,11 @@ export function KpiCard({ spec, result, o, height }: { spec: ChartSpec; result: 
       {o.showDelta === true && delta !== null && (
         <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${good ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive'}`}>
           {delta >= 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
-          {Math.abs(delta * 100).toFixed(1)}% vs {opt.str(o.previousLabel, 'previous')}
+          {Math.abs(delta * 100).toFixed(1)}% {nowName ? `${nowName} ` : ''}vs {beforeName}
         </span>
       )}
       {o.showPrevious === true && prev !== null && (
-        <span className="text-xs text-muted-foreground">{formatValue(prev, o)} in {opt.str(o.previousLabel, 'previous')}</span>
+        <span className="text-xs text-muted-foreground">{formatValue(prev, o)} in {beforeName}</span>
       )}
       </div>
       {spark && (

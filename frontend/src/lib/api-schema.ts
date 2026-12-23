@@ -115,6 +115,12 @@ export interface ChangeStartIn {
   new_value: string;
 }
 
+export interface ChannelIn {
+  kind: string;
+  name?: string;
+  config?: Record<string, string>;
+}
+
 export interface ChartIn {
   name: string;
   query_id?: string | null;
@@ -243,6 +249,10 @@ export interface GenerateIn {
   provider_id?: string | null;
 }
 
+export interface HookIn {
+  name: string;
+}
+
 export interface IngestIn {
   source_id: string;
   name: string;
@@ -342,6 +352,10 @@ export interface QueryIn {
 export interface QueryPatch {
   sql?: string | null;
   name?: string | null;
+}
+
+export interface ReadMany {
+  ids: string[];
 }
 
 export interface RecordsIn {
@@ -606,12 +620,14 @@ export interface Endpoints {
   "PUT /api/ai/sessions/{session_id}": SessionPatch;
   "POST /api/ai/sql": SqlGenIn;
   "POST /api/alerts": AlertIn;
+  "POST /api/alerts/notifications/read-many": ReadMany;
   "PATCH /api/alerts/{alert_id}": AlertIn;
   "POST /api/auth/login": LoginIn;
   "POST /api/auth/password/forgot": ForgotIn;
   "POST /api/auth/password/reset": ResetIn;
   "POST /api/auth/signup": SignupIn;
   "POST /api/auth/signup/resend": ResendIn;
+  "POST /api/channels": ChannelIn;
   "POST /api/charts": ChartIn;
   "POST /api/charts/suggest-ai": SuggestIn;
   "POST /api/charts/unused/cleanup": CleanupIn;
@@ -680,5 +696,6 @@ export interface Endpoints {
   "POST /api/verify/change/start": ChangeStartIn;
   "POST /api/verify/confirm": ConfirmIn;
   "POST /api/verify/send": SendIn;
+  "POST /api/webhooks": HookIn;
   "POST /api/why": WhyIn;
 }

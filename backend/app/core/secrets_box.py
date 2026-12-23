@@ -18,7 +18,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from .config import settings
 
 PREFIX = "enc:v1:"
-SECRET_COLUMNS = {("ai_providers", "api_key"), ("datasources", "config")}
+SECRET_COLUMNS = {("ai_providers", "api_key"), ("datasources", "config"), ("channels", "config")}
 log = logging.getLogger("dashtor.secrets")
 
 

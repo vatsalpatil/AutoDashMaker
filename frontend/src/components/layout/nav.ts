@@ -1,5 +1,5 @@
 import {
-  BarChart3, BookOpen, Brain, Bell, Database, HelpCircle, FileClock, History, Home, LayoutDashboard, Settings, ShieldCheck, Sparkles, TerminalSquare, Blocks,
+  BarChart3, BookOpen, Brain, Bell, CalendarClock, Database, HelpCircle, FileClock, History, Home, LayoutDashboard, Settings, ShieldCheck, Sparkles, TerminalSquare, Blocks,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -19,6 +19,7 @@ export const NAV: NavItem[] = [
   { to: '/charts', label: 'Charts', icon: BarChart3, group: 'Define & visualize', hint: 'Turn queries into charts' },
   { to: '/dashboards', label: 'Dashboards', icon: LayoutDashboard, group: 'Define & visualize', hint: 'Arrange charts and numbers to share' },
   { to: '/alerts', label: 'Alerts', icon: Bell, group: 'Monitor', hint: 'Get notified when a number crosses a line' },
+  { to: '/jobs', label: 'Scheduled jobs', icon: CalendarClock, group: 'Monitor', hint: 'Syncs, alerts and reports: when each last ran' },
   { to: '/reports', label: 'Reports', icon: FileClock, group: 'Monitor', hint: 'Run a query on a schedule and deliver results' },
   { to: '/activity', label: 'Activity', icon: History, group: 'Monitor', hint: 'Who ran, changed or shared what' },
   { to: '/guide', label: 'Guide', icon: HelpCircle, group: 'Help', hint: 'How the whole workflow fits together' },

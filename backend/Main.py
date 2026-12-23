@@ -20,7 +20,7 @@ from app.core.config import settings
 from app.core.store import store  # noqa: F401  (initializes metadata schema)
 from app.routers import (
     datasources, dataset_meta, datasets, dataset_versions, data_tests, queries, charts, dash_ai, dashboards, quality, ai, studio, semantic,
-    why, transforms, audit, attention, qb, auth, system, metrics, verify, account, shares, voice, admin, mcp, oauth, memory,
+    why, transforms, audit, attention, qb, auth, system, metrics, verify, account, shares, voice, admin, mcp, oauth, memory, channels, hooks,
 )
 from app.services.admin.activity import ActivityMiddleware
 from app.services.admin.controls import MaintenanceMiddleware
@@ -56,7 +56,7 @@ app.add_middleware(
 )
 
 for r in (datasources, dataset_meta, datasets, dataset_versions, data_tests, queries, charts, dash_ai, dashboards, quality, ai, studio,
-          metrics, semantic, alerts, why, transforms, audit, attention, reports, qb, system, voice, memory):
+          metrics, semantic, alerts, why, transforms, audit, attention, reports, qb, system, voice, memory, channels, hooks):
     app.include_router(r.router, dependencies=[Depends(require_verified)])
 app.include_router(account.router)  # delete my account: signed-in only, needs an emailed code
 app.include_router(verify.router)  # signed-in only, but never blocked by verification itself
@@ -67,6 +67,7 @@ app.include_router(admin.router)  # backoffice: ADMIN_EMAILS only (core/admin.py
 app.include_router(mcp.router)  # access tokens for the user's own AI (session only)
 app.include_router(mcp.mcp_router)  # MCP server: token auth inside
 app.include_router(oauth.router)  # OAuth for MCP clients: discovery, register, authorize, token (+ signed-in approve)
+app.include_router(hooks.public_router)  # incoming webhooks: secret token in the URL
 app.include_router(auth.router)  # public: /api/auth/config; /api/auth/me checks the token itself
 
 
