@@ -100,6 +100,8 @@ export function WidgetView({
             </span>
           )}
           <span className={`truncate font-semibold ${titleCls}`}>{titleOverride ?? chart?.name ?? (widget.title || 'Chart')}</span>
+          {chart && data?.sql && <HowCalculated data={data} chartId={widget.chart_id} title={titleOverride ?? chart.name} type={chart.spec.type}
+            x={chart.spec.encoding.x} y={chart.spec.encoding.y as string | undefined} />}
         </div>
         <div className="hidden shrink-0 items-center gap-1 group-hover:flex group-focus-within:flex has-[[data-popup-open]]:flex">
           {editing && (
@@ -122,7 +124,6 @@ export function WidgetView({
               className="text-muted-foreground/70 hover:text-blue-500" />
           )}
           {column && own.values.length > 0 && <WidgetFilter column={column} values={own.values} hidden={own.hidden} setHidden={own.setHidden} />}
-          {data?.sql && <HowCalculated data={data} chartId={widget.chart_id} />}
           {chart?.spec.type === 'kpi' && widget.chart_id && <DriversButton chartId={widget.chart_id} name={titleOverride ?? chart.name} />}
           {chart?.spec.type === 'kpi' && (
             <button onClick={explain} className="text-muted-foreground/70 hover:text-blue-500" aria-label="Explain this change" title="Explain this change">
