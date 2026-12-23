@@ -104,6 +104,8 @@ def _known_vocab(dataset_id: str | None) -> str:
 def undefined_metric(question: str, dataset_id: str | None = None) -> str | None:
     """The first ambiguous business metric the question names that nothing defines, else None (deterministic)."""
     q = (question or "").lower()
+    if re.search(r"\bselect\b.+\bfrom\b", q, re.S):   # the question carries its own formula (e.g. "Explain this change")
+        return None
     asked = [k for k, pat in AMBIGUOUS_METRICS.items() if re.search(pat, q)]
     if not asked:
         return None
