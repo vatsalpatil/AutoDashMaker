@@ -1,12 +1,13 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { sendToAsk } from '@/lib/askHandoff';
-import { downloadRows } from '@/lib/exportRows';
+import { DownloadMenu } from '@/components/common/DownloadMenu';
 import { BarChart3, Download, ExternalLink, GripVertical, Maximize2, MessageSquare, Settings2, Table2, X } from 'lucide-react';
 import { useMeasure } from '@/hooks/useMeasure';
 import type { Widget } from '@/lib/types';
 import { useWidgetData } from './useWidgetData';
-import { useDashboardFilters } from './dashboardFilters';
+import { DashboardFilterProvider } from './dashboardFilters';
+import { useWidgetFilter, WidgetFilter } from './WidgetFilter';
 import { WidgetBody } from './WidgetBody';
 import { AUTO_HEIGHT_TYPES } from './autoFit';
 import { AutoHeightContext } from './autoHeightContext';
@@ -61,7 +62,8 @@ export function WidgetView({
   onSettings: () => void;
 }) {
   const { chart, data } = useWidgetData(widget.chart_id);
-  const filters = useDashboardFilters();
+  const column = chart && chart.spec.type !== 'kpi' ? chart.spec.encoding.x : undefined;
+  const own = useWidgetFilter(column, data);
   const [view, setView] = useState<'chart' | 'table'>('chart');
   const [fit, setFit] = useState(true); // fit = auto-resize to widget; scroll = natural size + scroll
   const [bodyRef, bodySize] = useMeasure();
@@ -79,7 +81,7 @@ export function WidgetView({
 
   const bodyOverflow = view === 'table' ? 'overflow-auto' : fit ? 'overflow-hidden' : 'overflow-auto';
   const s = widget.settings ?? {};
-  const shown = data && filters ? filters.apply(data) : data;   // the sentence must describe what the chart draws
+  const shown = data ? own.apply(data) : data;   // the sentence must describe what the chart draws
   const note = view === 'chart' && chart && shown && s.takeaway !== false ? takeaway({ ...chart.spec, options: { ...chart.spec.options, ...s } }, shown.columns, shown.rows) : null;
   const titleOverride = typeof s.title === 'string' && s.title.trim() !== '' ? s.title : null;
   const titleCls = TITLE_SIZE_CLS[String(s.titleSize ?? 'md')] ?? 'text-sm';
@@ -112,10 +114,10 @@ export function WidgetView({
             </button>
           )}
           {!!data?.rows.length && (
-            <button onClick={() => downloadRows('csv', data.columns, data.rows, titleOverride ?? chart?.name ?? 'widget')} className="text-muted-foreground/70 hover:text-blue-500" aria-label="Download CSV" title="Download CSV">
-              <Download className="h-4 w-4" />
-            </button>
+            <DownloadMenu columns={() => data.columns} rows={() => shown?.rows ?? data.rows} name={titleOverride ?? chart?.name ?? 'widget'}
+              className="text-muted-foreground/70 hover:text-blue-500" />
           )}
+          {column && own.values.length > 0 && <WidgetFilter column={column} values={own.values} hidden={own.hidden} setHidden={own.setHidden} />}
           {data?.sql && <HowCalculated data={data} chartId={widget.chart_id} />}
           {chart?.spec.type === 'kpi' && widget.chart_id && <DriversButton chartId={widget.chart_id} name={titleOverride ?? chart.name} />}
           {chart?.spec.type === 'kpi' && (
@@ -144,9 +146,11 @@ export function WidgetView({
         </div>
       </div>
       <div ref={bodyRef} className={`min-h-0 flex-1 ${bodyOverflow}`}>
+        <DashboardFilterProvider api={own.api}>
         {auto
           ? <div ref={contentRef}><WidgetBody widget={widget} view={view} fit={fit} naturalHeight /></div>
           : <WidgetBody widget={widget} height={bodySize.h} view={view} fit={fit} />}
+        </DashboardFilterProvider>
       </div>
       {note && <p className="truncate pt-1 text-xs text-muted-foreground" title={note}>{note}</p>}
     </div>

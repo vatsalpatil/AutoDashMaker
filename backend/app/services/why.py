@@ -53,9 +53,12 @@ def why_changed(dataset: dict[str, Any], date_column: str, metric_column: str,
 
 def dimensions(schema: dict[str, Any], exclude: set[str]) -> list[str]:
     """Text columns with few enough values to break a change down by."""
-    return [c["name"] for c in schema["columns"]
+    dims = [c["name"] for c in schema["columns"]
             if c["name"] not in exclude and not _numeric(c["dtype"]) and not _temporal(c["dtype"])
             and 1 < c["distinct_count"] <= 50]
+    named = {d[:-5].lower() for d in dims if d.lower().endswith("_name")}
+    # product_id next to product_name is the same breakdown twice; keep the readable one
+    return [d for d in dims if not (d.lower().endswith("_id") and d[:-3].lower() in named)]
 
 
 def rows_of(sql: str) -> list[dict]:

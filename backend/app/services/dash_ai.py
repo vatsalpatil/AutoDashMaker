@@ -190,27 +190,34 @@ def _layout(widgets: list[dict[str, Any]], start_y: int = 0) -> list[dict[str, i
     kpis = [i for i, w in enumerate(widgets) if w["chart"]["type"] == "kpi"]
     pos: dict[int, dict[str, int]] = {}
     y = start_y
-    per_row = -(-len(kpis) // -(-len(kpis) // 4)) if kpis else 4   # balanced rows: 5 -> 3+2, 6 -> 3+3, never a lone full-width KPI
+    rows = -(-len(kpis) // 6)   # compact tiles, up to 6 across, in even rows
+    per_row = -(-len(kpis) // rows) if rows else 1
     for chunk in [kpis[i:i + per_row] for i in range(0, len(kpis), per_row)]:
+        base, extra = divmod(12, len(chunk))   # the row is always filled: the last cards take the spare columns
+        x = 0
         for n, i in enumerate(chunk):
-            width = 12 // len(chunk)
-            pos[i] = {"x": n * width, "y": y, "w": width, "h": 2}
+            width = base + (1 if n >= len(chunk) - extra else 0)
+            pos[i] = {"x": x, "y": y, "w": width, "h": 2}
+            x += width
         y += 2
-    half = 0
+    half, last = 0, -1   # `last` = the half-width widget still waiting for a neighbour
     for i, w in enumerate(widgets):
         if i in pos:
             continue
         if w["chart"]["type"] in WIDE:
             if half:
+                pos[last]["w"] = 12   # nothing will sit beside it: don't leave half the row empty
                 y, half = y + 4, 0
             h = 7 if w["chart"]["type"] == "timebreak" else _table_height(w) if w["chart"]["type"] in ("table", "pivot") else 5 if w["chart"]["type"] in ("ranked", "quadrant") else 4
             pos[i] = {"x": 0, "y": y, "w": 12, "h": h}
             y += h
         else:
             pos[i] = {"x": 6 * half, "y": y, "w": 6, "h": 4}
-            half += 1
+            half, last = half + 1, i
             if half == 2:
                 y, half = y + 4, 0
+    if half:
+        pos[last]["w"] = 12
     return [pos[i] for i in range(len(widgets))]
 
 

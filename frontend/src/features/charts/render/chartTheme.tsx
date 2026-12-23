@@ -53,9 +53,11 @@ export function yScaleProps(o: Opts, baseline: number | 'auto') {
   const scale = opt.str(o.yScale, o.logScale === true ? 'log' : 'linear');
   const lo = o.yMin === undefined || o.yMin === '' ? (o.unpinZero === true ? 'auto' : baseline) : opt.num(o.yMin, 0);
   const hi = o.yMax === undefined || o.yMax === '' ? 'auto' : opt.num(o.yMax, 0);
+  // a zero baseline must still make room for values below zero, or falls in a growth chart are cut off
+  const floor = lo === 0 && (o.yMin === undefined || o.yMin === '') ? (min: number) => Math.min(0, min) : lo;
   return {
     scale: scale === 'log' ? ('log' as const) : scale === 'sqrt' ? ('sqrt' as const) : ('auto' as const),
-    domain: [scale === 'log' && (lo === 'auto' || lo === 0) ? 1 : lo, hi] as [number | 'auto', number | 'auto'],
+    domain: [scale === 'log' && (lo === 'auto' || lo === 0) ? 1 : floor, hi] as [number | 'auto' | ((min: number) => number), number | 'auto'],
     allowDataOverflow: true,
     // fewer than 2 ticks (or a negative count) sends Recharts into endless recursion and breaks every chart after it
     tickCount: o.tickCount === undefined || o.tickCount === '' || opt.num(o.tickCount, 5) < 2 ? undefined : Math.min(20, Math.round(opt.num(o.tickCount, 5))),

@@ -57,7 +57,7 @@ export function KpiCard({ spec, result, o, height }: { spec: ChartSpec; result: 
 
   return (
     <div ref={boxRef} className={`relative flex h-full flex-col justify-center gap-1 overflow-hidden ${height < 150 ? 'px-4 py-2' : 'p-6'} ${align}`} style={{ minHeight: height }}>
-      {o.showLabel !== false && (
+      {o.showLabel !== false && (o.chartTitle || !/^(value|total)$/i.test(y || x)) && (   // a column called "value" tells the reader nothing
         <div className={`font-medium uppercase tracking-wider text-muted-foreground ${LABEL_SIZE[String(o.titleSize)] ?? 'text-xs'}`}
           style={{ color: opt.str(o.titleColor, '') || undefined, alignSelf: o.chartTitle && o.titleAlign === 'center' ? 'center' : undefined }}>{String(o.chartTitle || y || x).replace(/_/g, ' ')}</div>
       )}

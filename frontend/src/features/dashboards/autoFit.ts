@@ -31,6 +31,18 @@ export function fitLayout(layout: Cell[], wanted: Map<string, number>): Cell[] |
   return changed ? layout.map((c) => placed.get(c.i)!) : null;
 }
 
+/** For viewing: remove full-width empty bands (left behind by deleted widgets). Side-by-side positions and saved layout are untouched. */
+export function closeGaps<T extends Cell>(layout: T[]): T[] {
+  let covered = 0, removed = 0;
+  const shift = new Map<string, number>();
+  for (const c of [...layout].sort((a, b) => a.y - b.y)) {
+    if (c.y > covered) removed += c.y - covered;
+    covered = Math.max(covered, c.y + c.h);
+    shift.set(c.i, removed);
+  }
+  return removed ? layout.map((c) => ({ ...c, y: c.y - shift.get(c.i)! })) : layout;
+}
+
 /**
  * Should a widget of `current` rows change to `needed` rows? Grow whenever content would be cut off; shrink only when it
  * saves at least `minShrink` rows. Without this a height right on a row boundary flips back and forth between visits.

@@ -17,6 +17,7 @@ import { Histogram } from './Histogram';
 import { KpiCard } from './KpiCard';
 import { PartToWhole } from './PartToWhole';
 import { PivotTable } from './PivotTable';
+import { pivotShape } from './pivotShape';
 import { ProgressBar } from './ProgressBar';
 import { RadarView } from './RadarView';
 import { SankeyView } from './SankeyView';
@@ -89,8 +90,9 @@ function ChartViewBase({ spec, result, height = 320, options, onPick, plain = fa
   const headingH = heading ? (o.chartSubtitle ? 52 : 32) : 0;
   const h = Math.max(height - headingH, 80);
 
+  const shaped = spec.type === 'pivot' ? pivotShape(spec, result) : spec;
   let body: React.ReactNode;
-  if (spec.type === 'table') {
+  if (spec.type === 'table' || shaped === 'table') {
     // interactive grid (sort, per-column filter, search, column visibility) on screen; a plain table when printing
     body = plain ? (
       <DataTable columns={result.columns.filter((c) => !hidden.includes(c))} rows={result.rows} fontSize={o.tableFontSize as 'xs' | 'sm' | 'md'}
@@ -99,7 +101,7 @@ function ChartViewBase({ spec, result, height = 320, options, onPick, plain = fa
       <div style={{ height: Math.max(h, 160) }} className={cn(TABLE_TEXT[String(o.tableFontSize)] ?? '', o.tableDensity === 'comfortable' ? '[&_td]:py-2.5' : '', o.tableStriped === true ? '[&_tbody_tr:nth-child(even)]:bg-muted/40' : '')}><DataGrid columns={result.columns.filter((c) => !hidden.includes(c))} rows={result.rows as Record<string, unknown>[]} bare expandable fill totals={o.showTotalsRow !== false} look={look} /></div>
     );
   } else if (spec.type === 'timebreak') body = <div style={natural ? { maxHeight: 900 } : { height: Math.max(h, 220) }}><TimeBreakdownTable spec={spec} result={result} o={o} /></div>;
-  else if (spec.type === 'pivot') body = <PivotTable spec={spec} result={result} o={o} />;
+  else if (spec.type === 'pivot') body = <PivotTable spec={shaped} result={result} o={o} />;
   else if (spec.type === 'kpi') body = <KpiCard spec={spec} result={result} o={o} height={h} />;
   else if (spec.type === 'waterfall') body = <Waterfall spec={spec} result={result} o={o} height={h} />;
   else if (spec.type === 'histogram') body = <Histogram spec={spec} result={result} o={o} height={h} />;

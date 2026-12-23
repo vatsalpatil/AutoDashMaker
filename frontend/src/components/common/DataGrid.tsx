@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/kit';
 import { useGridToolbar } from '@/hooks/useGridToolbar';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { downloadRows } from '@/lib/exportRows';
+import { DownloadMenu } from './DownloadMenu';
 import { cn } from '@/lib/utils';
 import { DataGridColumnsMenu } from './DataGridColumnsMenu';
 import { DataGridTotals } from './DataGridTotals';
@@ -85,7 +85,6 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
 
   const filtered = table.getPrePaginatedRowModel().rows.length;
   const activeFilters = columnFilters.length + (globalFilter ? 1 : 0);
-  const exportRows = (f: 'csv' | 'json') => downloadRows(f, table.getVisibleLeafColumns().map((c) => c.id), table.getPrePaginatedRowModel().rows.map((r) => r.original));
   const copySelected = () => {
     const cols = table.getVisibleLeafColumns().map((c) => c.id);
     const lines = table.getRowModel().rows.filter((r) => rowSelection[r.id]).map((r) => cols.map((c) => cellText(r.original[c])).join('\t'));
@@ -139,12 +138,9 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
             {filtered === rows.length ? `${rows.length.toLocaleString()} rows` : `${filtered.toLocaleString()} of ${rows.length.toLocaleString()} rows`}
           </span>
           <DataGridColumnsMenu table={table} />
-          {(['csv', 'json'] as const).map((f) => (
-            <Button key={f} variant="outline" size="sm" disabled={filtered === 0} onClick={() => exportRows(f)}
-              title={`Download ${filtered.toLocaleString()} row(s) as ${f.toUpperCase()} — honours search, filters, sort and hidden columns`}>
-              <Download className="size-3.5" /> <span className="uppercase">{f}</span>
-            </Button>
-          ))}
+          <DownloadMenu label="Download" disabled={filtered === 0} columns={() => table.getVisibleLeafColumns().map((c) => c.id)}
+            rows={() => table.getPrePaginatedRowModel().rows.map((r) => r.original)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 text-sm font-medium hover:bg-accent disabled:opacity-50" />
             {expandable && !bare && <Button variant="outline" size="sm" aria-label="Full screen" title="View in full screen" onClick={() => setFull(true)}><Maximize2 className="size-3.5" /></Button>}
             {!bare && <Button variant="ghost" size="sm" aria-label="Hide search and export" title="Hide search and export" onClick={() => setToolbarOpen(false)}><ChevronUp className="size-4" /></Button>}
           </div>

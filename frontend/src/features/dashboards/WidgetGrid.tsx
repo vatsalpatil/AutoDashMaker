@@ -11,7 +11,7 @@ import { useResizePush } from './resizePush';
 import { InsertLine, useDropInsert } from './dropInsert';
 import { groupOf, type WidgetGroups } from './widgetGroups';
 import { BoxFrames, boxesOf, isLocked } from './widgetBoxes';
-import { fitLayout, rowsFor, shouldResize } from './autoFit';
+import { closeGaps, fitLayout, rowsFor, shouldResize } from './autoFit';
 import { AutoHeightContext } from './autoHeightContext';
 
 /** The draggable / resizable 12-column grid of widgets for one dashboard page. */
@@ -60,7 +60,7 @@ export function WidgetGrid({ widgets, layout, editing, onLayoutChange, onAutoFit
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const boxes = boxesOf(widgets);
   const byId = new Map(widgets.map((w) => [w.id, w]));
-  const gridLayout = editing ? layout.map((l) => (byId.get(l.i) && isLocked(byId.get(l.i)!) ? { ...l, static: true } : l)) : layout;
+  const gridLayout = editing ? layout.map((l) => (byId.get(l.i) && isLocked(byId.get(l.i)!) ? { ...l, static: true } : l)) : closeGaps(layout);
   if (widgets.length === 0 && !editing) {
     return (
       <div className="rounded-lg border border-dashed border-input p-8 text-center text-sm text-muted-foreground">

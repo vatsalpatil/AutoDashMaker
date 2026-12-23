@@ -12,3 +12,8 @@ The rules the model receives live in `backend/app/services/dash_playbook.py` (ed
 - Per-widget "as of" date and takeaway line; (i) popover with formula / date basis / how to read it.
 - A metric dictionary page per dashboard; page-wide filters + KPI strip that stay above every tab.
 - Heat shading switched on automatically for rate pivots; India map; "vs previous" overlay on trend lines.
+
+## Space and position (2026-12-24)
+- No holes: a half-width widget with no neighbour is stretched to 12; viewing closes empty bands (`closeGaps`), saved positions untouched.
+- KPIs compact, in even rows of up to 6 that fill the width (model: the Rajnandini sales page);
+  order: number tiles, then one full-width trend, then paired charts, then full-width tables; related charts side by side; trends, tables and pivots full width; height follows the row count.

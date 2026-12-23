@@ -460,3 +460,6 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 - 2026-12-23 · services/chart_facts.py(new), services/why.py, routers/charts.py, tests/test_chart_facts.py · GET /charts/{id}/facts (verified, metrics, data as-of) and /drivers (why the number moved, volume/price; refuses unless faithful). why.py now validates its SQL, takes a WHERE, counts whole end days.
 - 2026-12-23 · services/chart_monthly.py(new), chart_facts.py, why.py, tests/test_chart_monthly.py · drivers work on the AI monthly KPI card (base/max_month CTEs): latest month vs month before, only when recomputed figures equal the card's value/prev_value.
 - 2026-12-23 · services/chart_facts+chart_monthly, routers/charts, features/dashboards/{Drivers*,ChartFactsInfo,WidgetView} · 3 agents: drivers without AI, verified/data-date popup, review fixes (takeaway, playbook, KPI colours); clicked through locally on demo data.
+- 2026-12-24 · pivotShape, chartTheme, why.dimensions, WidgetGrid/autoFit, dash_ai._layout · live test fixes: pivots, negative bars cut off, duplicate drivers, layout holes.
+- 2026-12-24 · features/dashboards/{WidgetFilter,WidgetView} · per-widget category filter; number cards up to 6 per row.
+- 2026-12-24 · components/common/DownloadMenu, lib/exportRows · one Download button with CSV / CSV for Excel / JSON / copy, on tables and widgets.

@@ -6,6 +6,7 @@ import type { ChartSpec, QueryResult } from '@/lib/types';
 import { AVERAGED, CALCS, pivot } from '../chartData';
 import { formatValue, opt, toNumber, type Opts } from '../format';
 import { parseRules, ruleStyle } from '../tableStyle';
+import { RATE } from './pivotShape';
 
 
 const SIZE = { xs: 'text-xs', sm: 'text-sm', md: 'text-base' } as const;
@@ -19,7 +20,8 @@ export function PivotTable({ spec, result, o }: { spec: ChartSpec; result: Query
   const [picked, setPicked] = useState<string | null>(null);
   const [calc, setCalc] = useState<string | null>(null);
   const metric = picked && metrics.includes(picked) ? picked : (metrics.includes(spec.encoding.y) ? spec.encoding.y : metrics[0] ?? spec.encoding.y);
-  const agg = calc ?? o.pivotAgg ?? (AVERAGED.test(metric) ? 'avg' : 'sum');
+  // 'sum' is the option's default, so a rate column still has to override it
+  const agg = calc ?? (RATE.test(metric) || AVERAGED.test(metric) ? 'avg' : o.pivotAgg ?? 'sum');
   const p = pivot(result, { ...spec, encoding: { ...spec.encoding, y: metric } }, { ...o, pivotAgg: agg });
   const heat = o.pivotHeatmap === true;
   const rules = parseRules(o.cellRules);   // colour rules win over heatmap shading

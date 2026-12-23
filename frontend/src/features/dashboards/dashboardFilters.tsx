@@ -24,7 +24,7 @@ export interface DashboardFilterApi {
 
 const Ctx = createContext<DashboardFilterApi | null>(null);
 export const useDashboardFilters = () => useContext(Ctx);
-export const DashboardFilterProvider = ({ api, children }: { api: DashboardFilterApi; children: ReactNode }) => <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+export const DashboardFilterProvider = ({ api, children }: { api: DashboardFilterApi | null; children: ReactNode }) => <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 
 /** Both filter scopes: `global` applies on every tab, `pages[id]` only on that tab. Widgets get both (AND). */
 export interface ScopedFilters { global: FilterQuery; pages: Record<string, FilterQuery> }
