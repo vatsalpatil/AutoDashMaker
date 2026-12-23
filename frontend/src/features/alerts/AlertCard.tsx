@@ -7,7 +7,7 @@ import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { api } from '@/lib/api';
 import { fmt, serverDate } from '@/lib/utils';
 import type { Alert, AlertRun, AlertRunResult } from '@/lib/types';
-import { StatusBadge, opLabel } from './alertOps';
+import { StatusBadge, ruleText } from './alertOps';
 
 /** One alert: status, last value, run / pause / delete, and its run history. */
 export function AlertCard({ alert, datasetName, onChanged }: { alert: Alert; datasetName?: string; onChanged: () => void }) {
@@ -46,7 +46,7 @@ export function AlertCard({ alert, datasetName, onChanged }: { alert: Alert; dat
             {!alert.active && <Badge variant="neutral" label="paused" />}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {subject ? `${subject} — ` : ''}{opLabel(alert.operator)} {fmt(alert.threshold)} · every {alert.schedule_minutes} min
+            {subject ? `${subject} — ` : ''}{ruleText(alert.operator, fmt(alert.threshold))} · every {alert.schedule_minutes} min
           </p>
           {alert.last_value != null && (
             <p className="mt-0.5 text-sm text-muted-foreground">
