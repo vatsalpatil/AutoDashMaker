@@ -67,6 +67,15 @@ def unused_charts() -> list[dict[str, Any]]:
             for c in store.list("charts") if c["id"] not in used]
 
 
+def _next_slot(taken: list[dict]) -> dict:
+    """Beside the lowest widget when the right half of its row is free, otherwise a new row."""
+    bottom = max((p["y"] + p["h"] for p in taken), default=0)
+    last = [p for p in taken if p["y"] + p["h"] == bottom]
+    if last and max(p["x"] + p["w"] for p in last) <= 6:
+        return {"x": 6, "y": last[0]["y"], "w": 6, "h": last[0]["h"]}
+    return {"x": 0, "y": bottom, "w": 6, "h": 4}
+
+
 def create_widget(dashboard_id: str, name: str, sql: str, spec: dict[str, Any], page: str = "main",
                   position: dict[str, float] | None = None) -> dict[str, Any]:
     """Query + chart + widget in one step. The SQL is run first (read-only check, real columns), so a broken widget is never saved."""
@@ -77,9 +86,8 @@ def create_widget(dashboard_id: str, name: str, sql: str, spec: dict[str, Any], 
                                      "row_count": result["row_count"], "duration_ms": result["duration_ms"]})
     chart = store.insert("charts", {"name": name, "query_id": query["id"], "spec": spec})
     if position is None:   # below everything on that page
-        y = max((w["position"]["y"] + w["position"]["h"] for w in _widgets()
-                 if w["dashboard_id"] == dashboard_id and (w.get("page") or "main") == page and isinstance(w.get("position"), dict)), default=0)
-        position = {"x": 0, "y": y, "w": 6, "h": 4}
+        position = _next_slot([w["position"] for w in _widgets() if w["dashboard_id"] == dashboard_id
+                               and (w.get("page") or "main") == page and isinstance(w.get("position"), dict)])
     widget = store.insert("dashboard_widgets", {"dashboard_id": dashboard_id, "chart_id": chart["id"], "page": page,
                                                 "position": position, "kind": "chart"})
     return {"widget": widget, "chart": chart, "query_id": query["id"], "row_count": result["row_count"]}

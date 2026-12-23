@@ -32,9 +32,9 @@ try:
     new = lambda d, n, sql="SELECT region, SUM(qty) AS qty FROM sales GROUP BY 1": c.post(  # noqa: E731
         f"/api/dashboards/{d}/widgets/new", headers=A, json={"name": n, "sql": sql, "spec": {"type": "bar", "encoding": {"x": "region", "y": "qty"}}})
 
-    # one call creates query + chart + widget, stacked below the existing widgets
+    # one call creates query + chart + widget; the second fills the free half of the first one's row
     w1, w2 = new(d1["id"], "Qty").json(), new(d1["id"], "Qty 2").json()
-    assert w1["row_count"] == 2 and w2["widget"]["position"]["y"] == 4, w2
+    assert w1["row_count"] == 2 and (w2["widget"]["position"]["x"], w2["widget"]["position"]["y"]) == (6, 0), w2
     assert new(d1["id"], "Bad", "SELECT nope FROM sales").status_code == 400          # broken SQL never saved
     assert all(ch["name"] != "Bad" for ch in c.get("/api/charts", headers=A).json())
     shared = w2["chart"]["id"]

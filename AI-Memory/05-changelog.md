@@ -467,3 +467,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 - 2026-12-24 · demo-data/{make_toy_sales,build_dashboard}.py · toy-company demo dashboard (local); amount and quantity shown together. Live upload blocked by MAX_DATASETS=20.
 - 2026-12-24 · dashboards/autoFit, WidgetGrid, WidgetView, charts/render/{axisLabels,CartesianChart}, dataGridColumns · tables/pivots size to their rows, rows of widgets share a height, small holes filled, category names never skipped.
 2026-12-24 · features/dashboards/explain.ts, HowCalculated.tsx, WidgetView.tsx · "i" beside every widget title: hover for colour-coded how-it-works / formula / data / what to look for / action, built from chart type + SQL (no AI).
+2026-12-24 · services/mcp/build.py, tools.py, lifecycle.py, tests/test_mcp_build.py · MCP build_dashboard (all pages/charts in one call, gap-free layout), check_dashboard, SQL recipes in the guide; single widgets fill the free half-row instead of stacking half-width.

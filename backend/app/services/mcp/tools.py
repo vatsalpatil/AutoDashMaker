@@ -5,16 +5,28 @@ from __future__ import annotations
 
 from typing import Any, Awaitable, Callable
 
-from ..chart_suggest import encode, suggest_chart
+from .build import build_dashboard, check_dashboard, pick_spec
 
 GUIDE = """Dashtor = Source -> Dataset -> Query (DuckDB SQL) -> Chart -> Dashboard -> Share/Present.
 Typical flow:
 1. list_datasets (or connect_source + list_source_tables + import_table to bring new data in).
 2. describe_dataset to learn the table name and columns; the SQL table name is the dataset's `physical_name`.
 3. run_sql to explore (read-only DuckDB SQL; SELECT/WITH only).
-4. create_dashboard, then add_chart for each insight (give the SQL; chart type/encoding are optional, picked automatically).
+4. build_dashboard with every page and chart at once (give the SQL; chart type/encoding are optional, picked automatically),
+   then check_dashboard. create_dashboard + add_chart are for small additions.
    Chart types: bar line area composed scatter pie funnel treemap radar kpi histogram waterfall boxplot gauge progress
    sankey sunburst ranked table. encoding = {x: <column>, y: <column or [columns]>, color?: <column>}.
+
+DuckDB SQL recipes for harder questions:
+- this period vs last: SUM(v) FILTER (WHERE d >= DATE '2026-11-01') AS current_v, SUM(v) FILTER (WHERE d >= DATE '2026-10-01' AND d < DATE '2026-11-01') AS previous_v
+- monthly: STRFTIME(d, '%Y-%m') AS month ... GROUP BY 1 ORDER BY 1
+- running total: SUM(SUM(v)) OVER (ORDER BY month); share: 100.0 * SUM(v) / SUM(SUM(v)) OVER ()
+- top N per group: QUALIFY ROW_NUMBER() OVER (PARTITION BY g ORDER BY SUM(v) DESC) <= 3
+- wide to long: UNPIVOT t ON a, b INTO NAME metric VALUE v; safe ratio: x / NULLIF(y, 0)
+How to represent: one number -> kpi (options showDelta, previousColumn); trend -> line/area; two measures of one dimension
+-> bar with encoding.ys and options.dualAxis; this vs last by group -> ranked (color = previous); two dimensions -> pivot
+(x rows, color columns, y value); many columns -> table (options.dataBars). Show amount and quantity together when both exist.
+
 5. add_text for notes/headlines; update_widget / update_chart to polish; open_in_app or share_dashboard to present.
 Anything else (alerts, reports, semantic metrics, quality, data tests, transforms, query builder...):
 list_api_endpoints(filter) then call_api(method, path, body)."""
@@ -25,15 +37,8 @@ Api = Any  # server.Api (avoid an import cycle)
 
 
 async def _add_chart(api: Api, a: dict) -> Any:
-    spec = a.get("spec") or {}
-    if not spec.get("type") or not spec.get("encoding"):
-        res = await api.post("/api/queries/run", {"sql": a["sql"], "row_limit": 200, "save": False})
-        cols, rows = res.get("columns") or [], res.get("rows") or []
-        picked = suggest_chart(cols, rows, a["sql"])
-        if spec.get("type"):
-            picked = {"type": spec["type"], "encoding": encode(spec["type"], cols, rows), "options": {}}
-        spec = {**picked, **{k: v for k, v in spec.items() if v}}
-    body = {"name": a["name"], "sql": a["sql"], "spec": spec, "page": a.get("page") or "main"}
+    spec, _ = await pick_spec(api, a["sql"], {k: v for k, v in (a.get("spec") or {}).items() if v})
+    body = {"name": a["name"], "sql": a["sql"], "spec": spec, "page": a.get("page") or "main", "position": a.get("position")}
     return await api.post(f"/api/dashboards/{a['dashboard_id']}/widgets/new", body)
 
 
@@ -83,8 +88,14 @@ TOOLS: list[tuple[str, str, dict, Handler, bool]] = [   # name, description, inp
      lambda api, a: api.post("/api/dashboards", {k: a[k] for k in ("name", "description", "pages") if a.get(k)}), False),
     ("add_chart", "Add a chart to a dashboard from SQL. spec {type, encoding, options} is optional; omitted parts are chosen "
      "from the result. The SQL is run first, so a broken chart is never saved.",
-     S({"dashboard_id": STR, "name": STR, "sql": STR, "spec": OBJ, "page": STR}, ("dashboard_id", "name", "sql")),
+     S({"dashboard_id": STR, "name": STR, "sql": STR, "spec": OBJ, "page": STR, "position": OBJ}, ("dashboard_id", "name", "sql")),
      _add_chart, False),
+    ("build_dashboard", "Best way to make a dashboard: all pages and charts in one call, laid out with no gaps. "
+     "pages: [{name, charts: [{name, sql, type?, encoding?, options?}]}]. Put number cards (type kpi) first, then trends, "
+     "then breakdowns, then detail tables.",
+     S({"name": STR, "description": STR, "pages": {"type": "array", "items": OBJ}}, ("name", "pages")), build_dashboard, False),
+    ("check_dashboard", "Run every chart on a dashboard and list those that fail or show nothing. Call after building or editing.",
+     S({"dashboard_id": STR}, ("dashboard_id",)), check_dashboard, True),
     ("add_text", "Add a markdown text/note widget to a dashboard.",
      S({"dashboard_id": STR, "title": STR, "markdown": STR, "page": STR}, ("dashboard_id", "markdown")),
      lambda api, a: api.post(f"/api/dashboards/{a['dashboard_id']}/widgets", {
