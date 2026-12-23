@@ -18,6 +18,7 @@ from .ai_context import semantic_context, workbench_context
 from .chart_suggest import encode, suggest_chart
 from .dash_place import anchor_y, grid_positions, make_room
 from .engine import engine
+from .dash_playbook import PLAYBOOK
 
 CHART_TYPES = ["kpi", "bar", "line", "area", "pie", "scatter", "table", "pivot", "funnel", "treemap", "radar", "composed", "waterfall", "ranked", "quadrant", "timebreak", "reconcile"]
 WIDE = {"line", "area", "table", "pivot", "composed", "timebreak"}
@@ -36,7 +37,7 @@ CREATE_SYSTEM = (
     "Design like a senior analyst: 2-4 headline KPIs first, then a trend over time when the data has dates, then the main breakdowns "
     "(top categories, shares, comparisons), and a detail table last only if useful. Every widget must answer a different question; "
     "no two widgets with the same query. Follow every explicit requirement in the request (named metrics, chart types, filters, periods). "
-    + _SQL_RULES)
+    + _SQL_RULES + "\n\n" + PLAYBOOK)
 
 EDIT_SYSTEM = (
     "You edit an existing dashboard. You are given its widgets and the user's instruction. Reply with ONLY one JSON "
@@ -52,7 +53,7 @@ EDIT_SYSTEM = (
     "\"Side by side\" means 2 per row unless the user says otherwise; read the current col/size of every widget before deciding what to change. "
     "If the user says a chart or KPI is missing or not visible, ADD it (do not change a different widget). Use the earlier conversation to "
     "resolve words like 'it' or 'that chart'. New widgets go on the page the user is viewing unless they name another page. "
-    + _SQL_RULES)
+    + _SQL_RULES + "\n\n" + PLAYBOOK)
 
 
 def json_objects(text: str) -> list[dict[str, Any]]:

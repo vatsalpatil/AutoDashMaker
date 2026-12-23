@@ -13,6 +13,7 @@ from typing import Any, Iterator
 from . import ai as ai_svc
 from .dash_ai import CHART_TYPES, widgets_of
 from .dash_plan import MAX_GENERATED, ask_json
+from .dash_playbook import PLAYBOOK
 from .dash_templates import FORMULAS, NAMING_RULES, SQL_RULES, TEMPLATES
 
 MAX_PARALLEL = 6
@@ -23,7 +24,7 @@ PAGE_SYSTEM = (
     'object, no prose, no markdown: {"widgets": [{"title": string, "type": one of ' + "|".join(CHART_TYPES) + ', "why": one sentence: the '
     'question this widget answers, "formula": the calculation in plain words, "sql": one read-only DuckDB SELECT}], "page_name": optional '
     '1-2 word page name, only when your brief asks you to name the page}. 0 (only when your brief allows it) or 3 to '
-    f"{PER_PAGE} widgets, only for the page you are given. Use ONLY columns that exist in the profile.\n\n" + NAMING_RULES + "\n\n" + SQL_RULES + "\n\n" + FORMULAS)
+    f"{PER_PAGE} widgets, only for the page you are given. Use ONLY columns that exist in the profile.\n\n" + PLAYBOOK + "\n\n" + NAMING_RULES + "\n\n" + SQL_RULES + "\n\n" + FORMULAS)
 
 def _blueprint_for(tpl: dict, page_id: str) -> str:
     """The page's blueprint line ("id:" or "a, b, c:" shared by several pages), after the template's general lines (no page prefix)."""

@@ -455,3 +455,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 - 2026-12-23 · services/channels+hooks, routers/channels+webhooks, Settings>Integrations, Notifications + Scheduled jobs pages, alert trend/edit, date-range filter, explain button, month names on number cards, card lists -> ResourceList tables.
 - 2026-12-23 · services/semantic.py, test_explain_question(new), live Sales queries · Ask accepts a question that carries its SQL without demanding a metric definition (pushed; live: check passes, AI provider then timed out twice, so no answer seen yet). Overview cards now show Dec vs Nov 2025.
 - 2026-12-23 · features/dashboards/WidgetView.tsx · Download CSV button on each dashboard widget (idea from the Rajnandini ERP review).
+- 2026-12-23 · services/dash_playbook.py(new), dash_plan/dash_ai/dash_gen, AI-Memory/06-dashboard-design.md · AI dashboards follow a design playbook (what to calculate, why, which widget) learned from the owner's report suite.

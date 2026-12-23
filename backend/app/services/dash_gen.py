@@ -19,6 +19,7 @@ from . import ai as ai_svc, ai_stream
 from .dash_ai import _layout, _materialize, _store_widget
 from .dash_critic import has_time, review_dashboard
 from .dash_pages import MAX_PARALLEL
+from .dash_playbook import INSIGHT_STYLE
 from .dash_plan import ask_json, clean_title, plan as plan_phase, understand
 from .dash_profile import profile
 
@@ -48,7 +49,7 @@ INSIGHT_SYSTEM = (
     '"detail": one short sentence with the supporting numbers, "tone": "up" | "down" | "neutral" | "warn", '
     '"kind": "total" | "trend" | "rank" | "share" | "compare" | "risk"}], "look_next": one follow-up question the data can answer}. '
     "Every number must appear in the results; never invent figures, periods or causes. Use the dataset context for the time span and do "
-    "not treat a partial latest period as a real drop. Thousands separators, at most 2 decimals, currency or % where obvious.")
+    "not treat a partial latest period as a real drop. " + INSIGHT_STYLE + " Thousands separators, at most 2 decimals, currency or % where obvious.")
 TONES, KINDS = {"up", "down", "neutral", "warn"}, {"total", "trend", "rank", "share", "compare", "risk"}
 
 

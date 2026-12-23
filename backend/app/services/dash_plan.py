@@ -15,6 +15,7 @@ import httpx
 from . import ai as ai_svc, ai_stream
 from .ai_errors import friendly, is_daily_limit
 from .dash_ai import CHART_TYPES, json_objects, widgets_of
+from .dash_playbook import PLAYBOOK
 from .dash_profile import profile
 from .dash_templates import DATA_BASICS, FORMULAS, NAMING_RULES, SQL_RULES, TEMPLATES
 from ..core.store import store
@@ -45,7 +46,7 @@ PLAN_SYSTEM = (
     'the plan], "pages": [{"id": string, "name": string}], "widgets": [{"page": a page id, "title": string, "type": one of '
     + "|".join(CHART_TYPES) + ', "why": one sentence: the question this widget answers, "formula": the calculation in plain words, '
     '"sql": one read-only DuckDB SELECT}]}. Use ONLY columns that exist in the profile. Put KPI widgets first on the first page. '
-    f"3 to 7 widgets per page, at most {MAX_GENERATED} in total.\n\n" + NAMING_RULES + "\n\n" + SQL_RULES + "\n\n" + FORMULAS)
+    f"3 to 7 widgets per page, at most {MAX_GENERATED} in total.\n\n" + PLAYBOOK + "\n\n" + NAMING_RULES + "\n\n" + SQL_RULES + "\n\n" + FORMULAS)
 
 
 def clean_title(title: Any) -> str:
