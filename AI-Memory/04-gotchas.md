@@ -147,3 +147,5 @@ activity_log.country/region/city come from Cloudflare headers only (no IP-lookup
 - `.xls` upload failed with 'Failed to open zip' -> DuckDB `read_xlsx` reads only .xlsx; old formats go through calamine (`FileConnector.CALAMINE`).
 - Rust change has no effect -> the venv holds the built wheel: `pip install ./native` again (from backend/).
 - A serde_json `Value` tree made flatten as slow as Python; keep `RawValue` slices.
+- In the live Backend terminal, never `import app...` (it waits on the server's DuckDB lock); load libraries or single files (importlib) only.
+- A push queues Backend, Backoffice and Frontend on Dokploy behind the other projects' builds: check Dokploy > Overview > Deployments > Queue before calling auto-deploy broken.

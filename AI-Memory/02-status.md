@@ -2,9 +2,9 @@
 
 Authoritative per-feature checklist vs spec: `../PROGRESS.md` (✅/🔶/⬜ with § refs). Summary below.
 
-## Rust integration (2026-12-23)
-Done: crate + faster replies / REST import / Parquet v2 / .xls fix (`docs/architecture/RUST.md`).
-2026-12-23: user approved deploying including the Dockerfile Rust stage (never built locally; the server's build is the first test). Without the module the app uses the Python fallback.
+## Rust integration (2026-12-23) - LIVE and verified
+Commit 0571301 deployed (Backend, Frontend). On the server: `dashtor_native` loaded, 100k-record flatten 160 ms, 10k-row reply 62 -> 2 ms, refreshed dataset is Parquet v2, REST refresh gave the same 194 rows/27 cols. Nested lists are now stored as compact JSON text on refresh. Not tested live: uploading a new .xls/.ods (account is over its 20-dataset limit).
+Open bug (older): `/api/studio/records-to-dataset` leaves an orphan source + file when ingest fails (e.g. dataset limit).
 
 ## Done (high level)
 Connectors (files, Postgres, MySQL, SQLite, REST, Google Sheets, URL) · schema profiling · cross-source blending + relationships ·

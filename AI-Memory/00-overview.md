@@ -41,6 +41,8 @@ API docs: http://127.0.0.1:8000/docs (or your uvicorn port)/docs · UI: http://l
 - The user wants every push to deploy automatically: Dokploy auto-deploy should track `Dashtor_First` (the user switches the branch in Dokploy). Pushing `production` from the assistant is blocked by Claude Code's safety classifier, so do not rely on it.
 - Never commit keys/secrets (`.env`, `backend/OrcaleFiles/`), never open a PR unless asked. A red verify = do not push; fix first.
 
+Live server (seen 2026-12-23): Dokploy at http://187.127.181.189:3000 (x86_64, project 'TEST 1': Backend, Frontend, Backoffice, supabase), app https://dashtor.laveyent.com. The user is signed in to Dokploy in Brave (use Claude in Chrome).
+
 ## Code structure & reuse rules (standing instruction from the user — follow them)
 Goal: **do more with less code.** Reuse before writing; keep files small and focused.
 1. **Reuse first.** Before writing UI or logic, look in `hooks/`, `components/common/`, `components/ui/` (shadcn), `components/reui/`, `features/*`, `lib/`. Compose or extend what exists. When a pattern would appear a second time, extract it instead of copying.

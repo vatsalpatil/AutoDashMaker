@@ -449,3 +449,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 - 2026-11-24 · charts/render/TimeBreakdownTable · Time breakdown table: plain <table> so the box owns both scrolls — horizontal scrollbar, header and Total row stay pinned to the box; header + Total tinted (bg-muted).
 - 2026-11-24 · charts/render/TimeBreakdownTable · Total cell is first column only (was colSpan over detail columns, overlapping them when pinned); detail columns blank.
 - 2026-12-23 · backend/native(new), core/native+fastjson(new), connectors, routers, columnar, Main, requirements, verify, docs/architecture/RUST.md, tests/test_native · Rust module + faster JSON/gzip/API import, smaller Parquet, .xls/.xlsb/.ods/.jsonl/.txt upload; rust-best-practices skill. Dockerfile stage not committed (untested).
+- 2026-12-23 · (deploy) · 0571301 pushed and verified live: Rust stage builds on the server, speedups confirmed. Server is x86_64 at 187.127.181.189.
