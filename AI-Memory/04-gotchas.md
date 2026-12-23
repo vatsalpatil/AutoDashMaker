@@ -150,4 +150,4 @@ activity_log.country/region/city come from Cloudflare headers only (no IP-lookup
 - In the live Backend terminal, never `import app...` (it waits on the server's DuckDB lock); load libraries or single files (importlib) only.
 - A push queues Backend, Backoffice and Frontend on Dokploy behind the other projects' builds: check Dokploy > Overview > Deployments > Queue before calling auto-deploy broken.
 - **Timestamps** are stored UTC and sent without a zone: in the UI always parse with `serverDate()`/`timeAgo()` (lib/utils), never `new Date(iso)`.
-- Dashboards generated before 2026-12-23 keep their saved SQL: Sales dashboard "Latest Month" cards still cut off December 2025 until regenerated.
+- Dashboards generated before 2026-12-23 keep their saved SQL. Sales dashboard: the 7 Overview cards were patched to include December 2025 (PATCH /api/queries); its trend, other tabs and Insights text still stop at November.
