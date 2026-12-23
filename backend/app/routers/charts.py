@@ -1,11 +1,11 @@
 """Charts: declarative visualization specs + lineage + data endpoint."""
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
-from typing import Any
+from typing import Annotated, Any
 
 from ..core.fastjson import fast_json
 from ..core.store import store
-from ..services import ai as ai_svc, chart_suggest_ai, lifecycle
+from ..services import ai as ai_svc, chart_facts, chart_suggest_ai, lifecycle
 from ..services.engine import engine
 from ..services.lineage import chart_lineage
 
@@ -63,6 +63,18 @@ def chart_data(chart_id: str, fresh: bool = False):
     if not q:
         raise HTTPException(400, "chart has no backing query")
     return engine.execute(q["sql"], fresh=fresh)
+
+
+@router.get("/{chart_id}/facts")
+def facts(chart_id: str):
+    """Is the chart's query verified, which metrics it uses and how recent its data is."""
+    return chart_facts.facts(get_chart(chart_id))
+
+
+@router.get("/{chart_id}/drivers")
+def drivers(chart_id: str, days: Annotated[int, Query(ge=1, le=3650)] = 30):
+    """What moved the chart's number between the last `days` days and the period before."""
+    return chart_facts.drivers(get_chart(chart_id), days)
 
 
 @router.get("/{chart_id}/lineage")

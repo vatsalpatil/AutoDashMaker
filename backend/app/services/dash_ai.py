@@ -153,6 +153,7 @@ def _materialize(spec: dict[str, Any], context: str, provider_id: str | None, re
 
 
 _PREV = re.compile(r"prev|previous|last_|before|prior", re.I)
+_BAD_WHEN_UP = re.compile(r"return(?!ing)|refund|cancel|delay|loss|defect|complain|churn|breach|pending|overdue", re.I)
 
 
 def kpi_options(cols: list[str], rows: list[dict]) -> dict[str, Any]:
@@ -166,6 +167,8 @@ def kpi_options(cols: list[str], rows: list[dict]) -> dict[str, Any]:
     prev = next((c for c in cols if c != main and _PREV.search(c)), None)
     if prev and rows and isinstance(rows[0].get(prev), (int, float)):
         opts.update(showPrevious=True, showDelta=True, previousColumn=prev, previousLabel="previous period")
+        if _BAD_WHEN_UP.search(main):
+            opts["deltaGood"] = "down"   # more returns or delay is bad news: don't paint a rise green
     return opts
 
 

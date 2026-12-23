@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Any
 
+from ..core.security import quote_ident
 from .engine import engine
 
 
@@ -21,7 +22,8 @@ def _temporal(s: str) -> bool:
 
 
 def why_changed(dataset: dict[str, Any], date_column: str, metric_column: str,
-                days: int = 30, agg: str = "SUM") -> dict[str, Any]:
+                days: int = 30, agg: str = "SUM", where: str = "") -> dict[str, Any]:
+    """`where` is an SQL condition (the chart's own filters) applied to every figure."""
     table = dataset["physical_name"]
     schema = engine.describe_table(table)
     cols = {c["name"]: c for c in schema["columns"]}
@@ -31,61 +33,64 @@ def why_changed(dataset: dict[str, Any], date_column: str, metric_column: str,
     if metric_column not in cols or not _numeric(cols[metric_column]["dtype"]):
         raise ValueError(f"'{metric_column}' is not a numeric column")
 
-    dims = [c["name"] for c in schema["columns"]
-            if c["name"] not in (date_column, metric_column)
-            and not _numeric(c["dtype"]) and not _temporal(c["dtype"])
-            and 1 < c["distinct_count"] <= 50]
-
-    with engine.connect(read_only=True) as con:
-        max_date = con.execute(f'SELECT MAX("{date_column}") FROM {table}').fetchone()[0]
+    day = f"CAST({quote_ident(date_column)} AS DATE)"   # a timestamp on the last day still belongs to that day
+    measure = f"{agg}({quote_ident(metric_column)})"
+    keep = f" AND ({where})" if where else ""
+    max_date = rows_of(f"SELECT MAX({day}) AS d FROM {table}" + (f" WHERE {where}" if where else ""))[0]["d"]
     if max_date is None:
         raise ValueError("no data")
-    if hasattr(max_date, "date"):
-        max_date = max_date.date()
-    elif isinstance(max_date, str):
-        max_date = date.fromisoformat(max_date[:10])
+    max_date = date.fromisoformat(str(max_date)[:10])
     cur_start = max_date - timedelta(days=days - 1)
     prev_start = cur_start - timedelta(days=days)
+    prev_end = cur_start - timedelta(days=1)
+    current = f"{day} BETWEEN '{cur_start}' AND '{max_date}'{keep}"
+    before = f"{day} BETWEEN '{prev_start}' AND '{prev_end}'{keep}"
 
-    def period_sql(where: str) -> str:
-        return (f'SELECT {agg}("{metric_column}") FROM {table} '
-                f'WHERE "{date_column}" BETWEEN \'{prev_start}\' AND \'{max_date}\' AND {where}')
+    dims = dimensions(schema, {date_column, metric_column})
+    period = {"current": f"{cur_start} → {max_date}", "previous": f"{prev_start} → {prev_end}"}
+    return attribute(table, measure, current, before, dims, f"{agg}({metric_column})", period)
 
-    with engine.connect(read_only=True) as con:
-        total = con.execute(
-            f'SELECT {agg}("{metric_column}") FROM {table} '
-            f'WHERE "{date_column}" BETWEEN \'{cur_start}\' AND \'{max_date}\''
-        ).fetchone()[0] or 0
-        previous = con.execute(
-            f'SELECT {agg}("{metric_column}") FROM {table} '
-            f'WHERE "{date_column}" BETWEEN \'{prev_start}\' AND \'{cur_start - timedelta(days=1)}\''
-        ).fetchone()[0] or 0
 
-        breakdowns = []
-        for dim in dims:
-            rows = con.execute(f"""
-                WITH cur AS (
-                    SELECT "{dim}" AS k, {agg}("{metric_column}") AS v FROM {table}
-                    WHERE "{date_column}" BETWEEN '{cur_start}' AND '{max_date}' GROUP BY 1
-                ), prev AS (
-                    SELECT "{dim}" AS k, {agg}("{metric_column}") AS v FROM {table}
-                    WHERE "{date_column}" BETWEEN '{prev_start}' AND '{cur_start - timedelta(days=1)}' GROUP BY 1
-                )
-                SELECT COALESCE(c.k, p.k) AS value,
-                       COALESCE(c.v, 0) AS current_val, COALESCE(p.v, 0) AS previous_val,
-                       COALESCE(c.v, 0) - COALESCE(p.v, 0) AS delta
-                FROM cur c FULL OUTER JOIN prev p ON c.k = p.k
-                ORDER BY ABS(delta) DESC LIMIT 5
-            """).fetchall()
-            total_delta = sum(abs(r[3]) for r in rows) or 1
-            breakdowns.append({
-                "dimension": dim,
-                "contributors": [
-                    {"value": r[0], "current": round(r[1], 2), "previous": round(r[2], 2),
-                     "delta": round(r[3], 2), "share_pct": round(abs(r[3]) / total_delta * 100, 1)}
-                    for r in rows
-                ],
-            })
+def dimensions(schema: dict[str, Any], exclude: set[str]) -> list[str]:
+    """Text columns with few enough values to break a change down by."""
+    return [c["name"] for c in schema["columns"]
+            if c["name"] not in exclude and not _numeric(c["dtype"]) and not _temporal(c["dtype"])
+            and 1 < c["distinct_count"] <= 50]
+
+
+def rows_of(sql: str) -> list[dict]:
+    return engine.execute(sql)["rows"]   # validate_readonly + query timeout
+
+
+def attribute(table: str, measure: str, current: str, before: str, dims: list[str], metric: str,
+              period: dict[str, str]) -> dict[str, Any]:
+    """The change in `measure` between the rows matching `current` and `before`, broken down by each dimension."""
+    total = float(rows_of(f"SELECT {measure} AS v FROM {table} WHERE {current}")[0]["v"] or 0)
+    previous = float(rows_of(f"SELECT {measure} AS v FROM {table} WHERE {before}")[0]["v"] or 0)
+
+    breakdowns = []
+    for dim in dims:
+        rows = rows_of(f"""
+            WITH cur AS (
+                SELECT {quote_ident(dim)} AS k, {measure} AS v FROM {table} WHERE {current} GROUP BY 1
+            ), prev AS (
+                SELECT {quote_ident(dim)} AS k, {measure} AS v FROM {table} WHERE {before} GROUP BY 1
+            )
+            SELECT COALESCE(c.k, p.k) AS value,
+                   COALESCE(c.v, 0) AS current_val, COALESCE(p.v, 0) AS previous_val,
+                   COALESCE(c.v, 0) - COALESCE(p.v, 0) AS delta
+            FROM cur c FULL OUTER JOIN prev p ON c.k IS NOT DISTINCT FROM p.k
+            ORDER BY ABS(delta) DESC LIMIT 5
+        """)
+        total_delta = sum(abs(r["delta"]) for r in rows) or 1
+        breakdowns.append({
+            "dimension": dim,
+            "contributors": [
+                {"value": r["value"], "current": round(float(r["current_val"]), 2), "previous": round(float(r["previous_val"]), 2),
+                 "delta": round(float(r["delta"]), 2), "share_pct": round(float(abs(r["delta"]) / total_delta) * 100, 1)}
+                for r in rows
+            ],
+        })
 
     delta = total - previous
     pct = (delta / abs(previous) * 100) if previous else None
@@ -97,8 +102,8 @@ def why_changed(dataset: dict[str, Any], date_column: str, metric_column: str,
                f"{c['share_pct']:.0f}% of the movement in that dimension)")
 
     return {
-        "metric": f"{agg}({metric_column})",
-        "period": {"current": f"{cur_start} → {max_date}", "previous": f"{prev_start} → {cur_start - timedelta(days=1)}"},
+        "metric": metric,
+        "period": period,
         "current": round(total, 2),
         "previous": round(previous, 2),
         "delta": round(delta, 2),

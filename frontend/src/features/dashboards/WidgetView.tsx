@@ -6,9 +6,13 @@ import { BarChart3, Download, ExternalLink, GripVertical, Maximize2, MessageSqua
 import { useMeasure } from '@/hooks/useMeasure';
 import type { Widget } from '@/lib/types';
 import { useWidgetData } from './useWidgetData';
+import { useDashboardFilters } from './dashboardFilters';
 import { WidgetBody } from './WidgetBody';
 import { AUTO_HEIGHT_TYPES } from './autoFit';
 import { AutoHeightContext } from './autoHeightContext';
+import { HowCalculated } from './HowCalculated';
+import { DriversButton } from './DriversButton';
+import { takeaway } from './takeaway';
 
 const TITLE_SIZE_CLS: Record<string, string> = { sm: 'text-xs', md: 'text-sm', lg: 'text-base', xl: 'text-lg' };
 
@@ -57,6 +61,7 @@ export function WidgetView({
   onSettings: () => void;
 }) {
   const { chart, data } = useWidgetData(widget.chart_id);
+  const filters = useDashboardFilters();
   const [view, setView] = useState<'chart' | 'table'>('chart');
   const [fit, setFit] = useState(true); // fit = auto-resize to widget; scroll = natural size + scroll
   const [bodyRef, bodySize] = useMeasure();
@@ -74,6 +79,8 @@ export function WidgetView({
 
   const bodyOverflow = view === 'table' ? 'overflow-auto' : fit ? 'overflow-hidden' : 'overflow-auto';
   const s = widget.settings ?? {};
+  const shown = data && filters ? filters.apply(data) : data;   // the sentence must describe what the chart draws
+  const note = view === 'chart' && chart && shown && s.takeaway !== false ? takeaway({ ...chart.spec, options: { ...chart.spec.options, ...s } }, shown.columns, shown.rows) : null;
   const titleOverride = typeof s.title === 'string' && s.title.trim() !== '' ? s.title : null;
   const titleCls = TITLE_SIZE_CLS[String(s.titleSize ?? 'md')] ?? 'text-sm';
 
@@ -88,31 +95,35 @@ export function WidgetView({
           )}
           <span className={`truncate font-semibold ${titleCls}`}>{titleOverride ?? chart?.name ?? (widget.title || 'Chart')}</span>
         </div>
-        <div className="hidden shrink-0 items-center gap-1 group-hover:flex group-focus-within:flex">
+        <div className="hidden shrink-0 items-center gap-1 group-hover:flex group-focus-within:flex has-[[data-popup-open]]:flex">
           {editing && (
             <button onClick={onSettings} className="text-muted-foreground/70 hover:text-blue-500" aria-label="Widget settings" title="Widget settings">
               <Settings2 className="h-4 w-4" />
             </button>
           )}
-          <button
-            onClick={() => setView((v) => (v === 'chart' ? 'table' : 'chart'))}
-            className="text-muted-foreground/70 hover:text-blue-500"
-            aria-label="Toggle chart/table view"
-            title={view === 'chart' ? 'Show as table' : 'Show as chart'}
-          >
-            {view === 'chart' ? <Table2 className="h-4 w-4" /> : <BarChart3 className="h-4 w-4" />}
-          </button>
+          {chart?.spec.type !== 'kpi' && (
+            <button
+              onClick={() => setView((v) => (v === 'chart' ? 'table' : 'chart'))}
+              className="text-muted-foreground/70 hover:text-blue-500"
+              aria-label="Toggle chart/table view"
+              title={view === 'chart' ? 'Show as table' : 'Show as chart'}
+            >
+              {view === 'chart' ? <Table2 className="h-4 w-4" /> : <BarChart3 className="h-4 w-4" />}
+            </button>
+          )}
           {!!data?.rows.length && (
             <button onClick={() => downloadRows('csv', data.columns, data.rows, titleOverride ?? chart?.name ?? 'widget')} className="text-muted-foreground/70 hover:text-blue-500" aria-label="Download CSV" title="Download CSV">
               <Download className="h-4 w-4" />
             </button>
           )}
+          {data?.sql && <HowCalculated data={data} chartId={widget.chart_id} />}
+          {chart?.spec.type === 'kpi' && widget.chart_id && <DriversButton chartId={widget.chart_id} name={titleOverride ?? chart.name} />}
           {chart?.spec.type === 'kpi' && (
             <button onClick={explain} className="text-muted-foreground/70 hover:text-blue-500" aria-label="Explain this change" title="Explain this change">
               <MessageSquare className="h-4 w-4" />
             </button>
           )}
-          {view === 'chart' && (
+          {view === 'chart' && chart?.spec.type !== 'kpi' && (
             <button
               onClick={() => setFit((f) => !f)}
               className={`text-xs font-medium ${fit ? 'text-blue-500' : 'text-muted-foreground/70 hover:text-blue-500'}`}
@@ -137,6 +148,7 @@ export function WidgetView({
           ? <div ref={contentRef}><WidgetBody widget={widget} view={view} fit={fit} naturalHeight /></div>
           : <WidgetBody widget={widget} height={bodySize.h} view={view} fit={fit} />}
       </div>
+      {note && <p className="truncate pt-1 text-xs text-muted-foreground" title={note}>{note}</p>}
     </div>
   );
 }

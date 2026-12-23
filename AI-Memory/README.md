@@ -21,6 +21,7 @@ Purpose: give any AI the full project picture in the fewest tokens. Entry point 
 - AI/provider/prompt work → 01 (AI section) + 03.
 - Bug → 04 first (may already be known), then 02 known-bugs.
 - "Continue previous work" → 02, then `tail -n 15 05-changelog.md`, then newest `sessions/` file.
+- Picking the next product feature → `09-market-research-2026.md`.
 - Changing what the auto/AI dashboard produces → `06-dashboard-design.md`, then `services/dash_playbook.py`.
 - Building charts/dashboards or a new widget type → `07-dashboard-patterns.md` (pattern library + build order).
 - Data/chart/dashboard lifecycle, deletes, cleanup, "what comes next" → `08-data-lifecycle.md`.
