@@ -8,6 +8,8 @@ const writeListeners = new Set<() => void>();
 export const onWrite = (fn: () => void) => { writeListeners.add(fn); };
 const isRead = (method: string, path: string) => method === 'GET' || /\/data(\?|$)/.test(path) || path.startsWith('/voice/');
 
+const RETRY_WAITS = [1000, 2000, 4000, 8000, 15000];
+
 async function request<T>(method: string, path: string, body?: unknown, isForm = false, signal?: AbortSignal): Promise<T> {
   const init: RequestInit = { method, headers: {}, signal };
   if (body !== undefined) {
@@ -18,7 +20,13 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
       init.body = JSON.stringify(body);
     }
   }
-  const res = await authFetch(`${BASE}${path}`, init);
+  let res = await authFetch(`${BASE}${path}`, init);
+  // a restart during a deploy takes a few seconds: reads wait it out instead of leaving widgets on an error
+  for (const wait of RETRY_WAITS) {
+    if (!isRead(method, path) || ![502, 503, 504].includes(res.status) || signal?.aborted) break;
+    await new Promise((done) => setTimeout(done, wait));
+    res = await authFetch(`${BASE}${path}`, init);
+  }
   if (!res.ok) {
     let detail = statusMessage(res.status, res.statusText);
     let code: string | undefined;
