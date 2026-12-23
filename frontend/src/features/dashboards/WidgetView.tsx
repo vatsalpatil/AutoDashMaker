@@ -9,7 +9,7 @@ import { useWidgetData } from './useWidgetData';
 import { DashboardFilterProvider } from './dashboardFilters';
 import { useWidgetFilter, WidgetFilter } from './WidgetFilter';
 import { WidgetBody } from './WidgetBody';
-import { AUTO_HEIGHT_TYPES } from './autoFit';
+import { AUTO_HEIGHT_TYPES, gridPx } from './autoFit';
 import { AutoHeightContext } from './autoHeightContext';
 import { HowCalculated } from './HowCalculated';
 import { DriversButton } from './DriversButton';
@@ -72,9 +72,13 @@ export function WidgetView({
   const auto = !!reportHeight && view === 'chart' && fit && AUTO_HEIGHT_TYPES.has(chart?.spec.type ?? '');
   const [contentRef, content] = useMeasure();
   const headRef = useRef<HTMLDivElement>(null);
+  // tables and pivots keep filling their box; their needed height follows from the row count
+  const type = chart?.spec.type;
+  const gridRows = !data || (type !== 'table' && type !== 'pivot') ? 0 : type === 'table' ? data.rows.length : new Set(data.rows.map((r) => r[String(chart!.spec.encoding.x)])).size;
   useEffect(() => {
+    if (auto && gridRows) { reportHeight!(widget.id, gridPx(type as 'table' | 'pivot', gridRows, chart?.spec.options?.tableFontSize === 'xs' || widget.settings?.tableFontSize === 'xs')); return; }
     if (auto && content.h > 0) reportHeight!(widget.id, content.h + (headRef.current?.offsetHeight ?? 28) + 4 + 24 + 12);   // + header gap, card + cell padding
-  }, [auto, content.h, widget.id, reportHeight]);
+  }, [auto, content.h, gridRows, type, widget.id, reportHeight]);
 
   const navigate = useNavigate();
   const explain = () => { sendToAsk(`Why did ${chart?.name ?? widget.title} change? Compare the latest month with the one before and show the biggest drivers.${data?.sql ? ` The number comes from this query, so use its formula:\n${data.sql}` : ''}`); navigate('/ask'); };
@@ -147,7 +151,7 @@ export function WidgetView({
       </div>
       <div ref={bodyRef} className={`min-h-0 flex-1 ${bodyOverflow}`}>
         <DashboardFilterProvider api={own.api}>
-        {auto
+        {auto && !gridRows
           ? <div ref={contentRef}><WidgetBody widget={widget} view={view} fit={fit} naturalHeight /></div>
           : <WidgetBody widget={widget} height={bodySize.h} view={view} fit={fit} />}
         </DashboardFilterProvider>

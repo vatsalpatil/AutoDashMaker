@@ -7,7 +7,32 @@
 export interface Cell { i: string; x: number; y: number; w: number; h: number }
 
 /** Chart types whose content has a natural height (a list or a table), as opposed to charts that should fill the box. */
-export const AUTO_HEIGHT_TYPES = new Set(['ranked', 'quadrant', 'timebreak', 'reconcile']);
+export const AUTO_HEIGHT_TYPES = new Set(['ranked', 'quadrant', 'timebreak', 'reconcile', 'table', 'pivot']);
+
+/** Widget height in px for a grid-style widget, from its row count: title, toolbar, header, rows, total row, pager. */
+export function gridPx(type: 'table' | 'pivot', rows: number, small = false): number {
+  if (type === 'pivot') return 150 + (rows + 1) * (small ? 29 : 36);
+  return 212 + (Math.min(rows, 25) + 1) * 33;   // tables page at 25 rows
+}
+
+/**
+ * Heights to apply, one visual row at a time (same y and h): everyone in a row gets the tallest content's height, so a short
+ * table never leaves a hole beside a taller neighbour. A neighbour with no natural height (a chart) keeps at least `minFlex`.
+ */
+export function rowHeights(layout: Cell[], needs: Map<string, number>, minFlex: number): Map<string, number> {
+  const bands = new Map<string, Cell[]>();
+  for (const c of layout) bands.set(`${c.y}:${c.h}`, [...(bands.get(`${c.y}:${c.h}`) ?? []), c]);
+  const out = new Map<string, number>();
+  for (const mates of bands.values()) {
+    const known = mates.filter((c) => needs.has(c.i));
+    if (!known.length) continue;
+    const h = mates[0].h;
+    let target = Math.max(...known.map((c) => needs.get(c.i)!));
+    if (known.length < mates.length) target = Math.max(target, Math.min(h, minFlex));
+    if (shouldResize(h, target)) for (const c of mates) out.set(c.i, target);
+  }
+  return out;
+}
 
 const overlapX = (a: Cell, b: Cell) => a.x < b.x + b.w && b.x < a.x + a.w;
 
@@ -41,6 +66,15 @@ export function closeGaps<T extends Cell>(layout: T[]): T[] {
     shift.set(c.i, removed);
   }
   return removed ? layout.map((c) => ({ ...c, y: c.y - shift.get(c.i)! })) : layout;
+}
+
+/** For viewing: a small hole under a column (at most `maxGap` rows, with something below it) is filled by stretching the widget above. */
+export function evenBottoms<T extends Cell>(layout: T[], maxGap: number): T[] {
+  return layout.map((c) => {
+    const below = layout.filter((o) => o !== c && overlapX(o, c) && o.y >= c.y + c.h);
+    const gap = below.length ? Math.min(...below.map((o) => o.y)) - (c.y + c.h) : 0;
+    return gap > 0 && gap <= maxGap ? { ...c, h: c.h + gap } : c;
+  });
 }
 
 /**

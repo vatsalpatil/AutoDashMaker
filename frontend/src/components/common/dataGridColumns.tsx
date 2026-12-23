@@ -25,7 +25,7 @@ export const cellText = (v: unknown) => (v === null || v === undefined ? '' : ty
 
 const CHAR_PX = 8;      // average glyph width of the grid's dense text
 const HEADER_CHAR_PX = 9;   // semibold header text
-const HEADER_EXTRA = 104;    // sort icon, column-menu button, cell padding and room for an active-filter marker
+const HEADER_EXTRA = 80;    // sort icon, column-menu button, cell padding and room for an active-filter marker
 const MIN_W = 96;
 const MAX_W = 480;
 

@@ -11,7 +11,7 @@ import { useResizePush } from './resizePush';
 import { InsertLine, useDropInsert } from './dropInsert';
 import { groupOf, type WidgetGroups } from './widgetGroups';
 import { BoxFrames, boxesOf, isLocked } from './widgetBoxes';
-import { closeGaps, fitLayout, rowsFor, shouldResize } from './autoFit';
+import { closeGaps, evenBottoms, fitLayout, rowHeights, rowsFor } from './autoFit';
 import { AutoHeightContext } from './autoHeightContext';
 
 /** The draggable / resizable 12-column grid of widgets for one dashboard page. */
@@ -48,19 +48,18 @@ export function WidgetGrid({ widgets, layout, editing, onLayoutChange, onAutoFit
     const rowPx = 92 / gridY;
     const cur = latest.current.find((l) => l.i === id);
     const rows = rowsFor(px, rowPx, 13 * gridY);   // at most 13 stored rows; longer content scrolls inside
-    if (!cur || !shouldResize(cur.h, rows)) { wanted.current.delete(id); return; }   // hysteresis: no ping-pong on a row boundary
-    wanted.current.set(id, rows);
+    if (!cur) return;
+    wanted.current.set(id, rows);   // kept for every report: a row's height is the tallest need in it
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      const next = fitLayout(latest.current, wanted.current);
-      wanted.current = new Map();
+      const next = fitLayout(latest.current, rowHeights(latest.current, wanted.current, 4 * gridY));
       if (next) onAutoFit?.(next.map((c) => ({ ...latest.current.find((l) => l.i === c.i)!, y: c.y, h: c.h })));
     }, 500);
   }, [gridY, onAutoFit]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const boxes = boxesOf(widgets);
   const byId = new Map(widgets.map((w) => [w.id, w]));
-  const gridLayout = editing ? layout.map((l) => (byId.get(l.i) && isLocked(byId.get(l.i)!) ? { ...l, static: true } : l)) : closeGaps(layout);
+  const gridLayout = editing ? layout.map((l) => (byId.get(l.i) && isLocked(byId.get(l.i)!) ? { ...l, static: true } : l)) : evenBottoms(closeGaps(layout), 2 * gridY);
   if (widgets.length === 0 && !editing) {
     return (
       <div className="rounded-lg border border-dashed border-input p-8 text-center text-sm text-muted-foreground">

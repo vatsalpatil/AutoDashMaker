@@ -1,3 +1,5 @@
+import { useMeasure } from '@/hooks/useMeasure';
+import { axisFit } from './axisLabels';
 import { memo } from 'react';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, LineChart, ReferenceArea, ReferenceLine, XAxis, YAxis,
@@ -57,13 +59,15 @@ function CartesianChartBase({ spec, prep, o, height, compact = false, onPick }: 
   const grid = opt.str(o.grid, 'horizontal');
   const lineWidth = opt.num(o.lineWidth, 2);
   const animate = o.animate !== false && rows.length <= BIG_DATA;   // big data renders instantly: animating thousands of SVG nodes is what makes charts feel slow
-  const angle = opt.num(o.xTickAngle, 0);
+  const [boxRef, box] = useMeasure();
+  const fit = axisFit(rows.map((r) => r.x), series.length, box.w);
+  const angle = opt.num(o.xTickAngle, 0) || (horizontal ? 0 : fit.angle);
   const baseline = type === 'line' || type === 'scatter' ? 'auto' : 0;  // bars and areas start at zero unless told otherwise
   const ref = o.refValue === undefined || o.refValue === '' ? null : opt.num(o.refValue, 0);
   const tick = { fontSize: font };
   const fmtAxis = axisFormatter(o);
   const labelMode = opt.str(o.dataLabels, o.showDataLabels === true ? 'some' : 'none');   // some = only while the chart is not crowded
-  const labels = !compact && (labelMode === 'all' || (labelMode === 'some' && rows.length <= 40));
+  const labels = !compact && (labelMode === 'all' || (labelMode === 'some' && rows.length <= 40 && (horizontal || fit.roomForValues)));
   const glow = o.glow === true;
   const fill = fillStyleOf(o, type);
   const ring = opt.str(o.dotStyle, 'solid') === 'ring';
@@ -111,6 +115,7 @@ function CartesianChartBase({ spec, prep, o, height, compact = false, onPick }: 
   };
 
   return (
+    <div ref={boxRef} className="w-full min-w-0">
     <ChartContainer config={config} className="aspect-auto w-full" style={{ height }}>
       <Chart data={rows} onClick={onPick ? (s: { activeLabel?: string | number }) => { if (s?.activeLabel !== undefined) onPick(String(s.activeLabel)); } : undefined} style={onPick ? { cursor: 'pointer' } : undefined} layout={horizontal ? 'vertical' : 'horizontal'} stackOffset={stacked && o.percentStack === true ? 'expand' : undefined}
         margin={{ top: 12 + depth, right: compact ? 4 : 12, left: compact ? 0 : 4, bottom: angle ? 24 : 4 }}>
@@ -124,7 +129,7 @@ function CartesianChartBase({ spec, prep, o, height, compact = false, onPick }: 
         ) : (
           <>
             <XAxis dataKey="x" hide={o.showXAxis === false} tick={{ ...tick, ...(angle ? { angle, textAnchor: angle < 0 ? 'end' : 'start' } : {}) }}
-              tickLine={false} axisLine={false} minTickGap={compact ? 24 : 12} height={angle ? 56 : undefined}
+              interval={fit.interval} tickLine={false} axisLine={false} minTickGap={compact ? 24 : 12} height={angle ? fit.height : undefined}
               label={o.xLabel && !compact ? { value: String(o.xLabel), position: 'insideBottom', offset: -2, fontSize: font } : undefined} />
             <YAxis yAxisId="left" hide={o.showYAxis === false} tick={tick} tickFormatter={fmtAxis} tickLine={false} axisLine={false} width={compact ? 36 : 48} {...yScale} {...(bands ? { domain: bands.left } : {})}
               label={o.yLabel && !compact ? { value: String(o.yLabel), angle: -90, position: 'insideLeft', fontSize: font } : undefined} />
@@ -146,6 +151,7 @@ function CartesianChartBase({ spec, prep, o, height, compact = false, onPick }: 
           : <ReferenceLine y={ref} yAxisId="left" stroke="var(--destructive)" strokeDasharray="4 3" label={{ value: String(o.refLabel ?? ''), position: 'insideTopRight', fontSize: font, fill: 'var(--destructive)' }} />)}
       </Chart>
     </ChartContainer>
+    </div>
   );
 }
 
