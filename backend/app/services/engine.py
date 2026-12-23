@@ -12,9 +12,10 @@ from typing import Any, Iterator
 
 import duckdb
 
-from ..core import duck, tenant
+from ..core import duck
 from ..core.config import settings
 from ..core.security import UnsafeQueryError, quote_ident, validate_readonly
+from .engine_pool import WorkspaceEngines, memory_share
 
 
 # SQL whose result depends on the clock/randomness must never be served from cache
@@ -23,6 +24,9 @@ SAMPLE_HEAD = 2000   # rows read once to pick the sample values shown per column
 _NONDETERMINISTIC = re.compile(
     r"\b(now|current_date|current_time|current_timestamp|localtimestamp|today|random|uuid|gen_random_uuid)\b",
     re.IGNORECASE)
+
+
+_swept: set[str] = set()   # files whose ingest leftovers were already removed by this process
 
 
 class QueryTimeout(Exception):
@@ -49,6 +53,8 @@ class QueryEngine:
         self._cache_lock = threading.Lock()
         self._cache_rows = 0
         self._version = 0
+        self._active = 0        # cursors in use: an instance with any is never closed
+        self.last_used = 0.0
 
     # -- connections ------------------------------------------------------
     # One long-lived DuckDB instance per workspace; every piece of work gets its own cursor. Cursors run concurrently
@@ -57,19 +63,51 @@ class QueryEngine:
     def _config(self) -> dict[str, Any]:
         # Bound memory/CPU so analytics can't starve the rest of the server (§55).
         return {
-            "memory_limit": settings.duckdb_memory_limit,
+            "memory_limit": memory_share(),
             "threads": int(settings.duckdb_threads),
             "preserve_insertion_order": False,
             "temp_directory": settings.duckdb_temp_dir.replace("\\", "/"),
         }
 
     def _shared(self) -> duckdb.DuckDBPyConnection:
-        with self._base_lock:
-            if self._base is None:
-                self._base = duck.connect(self._path, config=self._config())
+        """The workspace's instance, opened on first use. Call with `_base_lock` held."""
+        if self._base is None:
+            self._base = duck.connect(self._path, config=self._config())
+            if self._path not in _swept:   # only before this process can have an ingest running: a reopen must not
                 from .columnar import sweep_orphans
                 sweep_orphans(self._base, Path(self._path).parent / "parquet")  # leftovers of an ingest killed mid-way
-            return self._base
+                _swept.add(self._path)
+        return self._base
+
+    @contextmanager
+    def _cursor(self) -> Iterator[duckdb.DuckDBPyConnection]:
+        with self._base_lock:
+            con = self._shared().cursor()
+            self._active += 1
+            self.last_used = time.monotonic()
+        try:
+            yield con
+        finally:
+            try:
+                con.close()
+            finally:
+                with self._base_lock:
+                    self._active -= 1
+                    self.last_used = time.monotonic()
+
+    @property
+    def is_open(self) -> bool:
+        return self._base is not None
+
+    def close_if_idle(self) -> bool:
+        """Free this instance's memory unless a query or write is using it. It reopens on the next use."""
+        with self._base_lock:
+            if self._base is None or self._active:
+                return False
+            self._base.close()
+            self._base = None
+        self.invalidate()
+        return True
 
     def close(self) -> None:
         """Release the file (account deletion, shutdown). The next use reopens it."""
@@ -97,20 +135,15 @@ class QueryEngine:
         duration (those sessions are serialised and detach afterwards); everything else runs concurrently on its own cursor."""
         from . import remote
         if hint and remote.mentions_linked(hint):
-            with self._linked_lock:
-                con = self._shared().cursor()
+            with self._linked_lock, self._cursor() as con:
                 try:
                     remote.attach_remotes(con, hint)
                     yield con
                 finally:
                     self._detach_remotes(con)
-                    con.close()
             return
-        con = self._shared().cursor()
-        try:
+        with self._cursor() as con:
             yield con
-        finally:
-            con.close()
 
     def connect(self, read_only: bool = False, hint: str | None = None):
         """Context manager yielding a connection. Use `writer()` for anything that changes data (`read_only` is kept for callers; reads are
@@ -122,12 +155,13 @@ class QueryEngine:
         """Writable connection (one writer at a time); cached results are dropped AFTER the write, so a read that
         raced the write can't leave stale rows in the cache."""
         with self._write_lock, self._linked_lock:
-            con = self._shared().cursor()
             try:
-                yield con
+                with self._cursor() as con:
+                    try:
+                        yield con
+                    finally:
+                        self._detach_remotes(con)   # the writer may have attached a source to read from
             finally:
-                self._detach_remotes(con)   # the writer may have attached a source to read from
-                con.close()
                 self.invalidate()
 
     # -- result cache (§53) ----------------------------------------------
@@ -330,37 +364,4 @@ class QueryEngine:
                 con.execute(f"DROP VIEW IF EXISTS {table}")
 
 
-class _WorkspaceEngines:
-    """`engine` as the rest of the app uses it, routed to the current workspace's own DuckDB file.
-
-    A user's SQL can therefore only ever see their own tables. System code (schedulers) must enter a
-    workspace first with tenant.run_as(); asking for an engine under all_workspaces() is a bug and fails loudly.
-    """
-
-    def __init__(self) -> None:
-        self._engines: dict[str, QueryEngine] = {}
-        self._lock = threading.Lock()
-
-    def for_workspace(self, ws: str) -> QueryEngine:
-        if ws == tenant.ALL:
-            raise RuntimeError("engine used outside a workspace: wrap the call in tenant.run_as(workspace_id, ...)")
-        with self._lock:
-            if ws not in self._engines:
-                path = tenant.analytics_path(ws)
-                if not Path(path).exists():  # first use by a new user: create their empty analytics file
-                    duckdb.connect(path).close()
-                self._engines[ws] = QueryEngine(path)
-            return self._engines[ws]
-
-    def close_workspace(self, ws: str) -> None:
-        """Close and forget a workspace's engine (its file is about to be deleted)."""
-        with self._lock:
-            eng = self._engines.pop(ws, None)
-        if eng:
-            eng.close()
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self.for_workspace(tenant.current()), name)
-
-
-engine = _WorkspaceEngines()
+engine = WorkspaceEngines(QueryEngine)

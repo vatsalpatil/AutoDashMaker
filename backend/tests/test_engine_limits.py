@@ -32,14 +32,18 @@ r = e.execute(q, row_limit=1000)
 assert r["row_count"] == 500 and r["cached"] is False
 assert e.execute(q, row_limit=1000)["cached"] is True
 
-# 3. leftovers of an ingest killed mid-way are cleaned when the instance is (re)opened
+# 3. leftovers of an ingest killed mid-way are cleaned when a new process first opens the file
 pq = os.path.join(tmp, "parquet")
 os.makedirs(pq, exist_ok=True)
 open(os.path.join(pq, "ds_x.parquet.tmp"), "wb").write(b"half written")
 open(os.path.join(pq, "ds_keep.parquet"), "wb").write(b"real")
 with e.writer() as c:
     c.execute("CREATE TABLE ds_x__stg AS SELECT 1 AS a")
+# a reopen in the same run (idle close) must not touch an ingest that is still going
 e.close()
+assert "ds_x__stg" in QueryEngine(path).list_tables() and os.path.exists(os.path.join(pq, "ds_x.parquet.tmp"))
+from app.services.engine import _swept  # noqa: E402
+_swept.clear()   # a restarted process
 e2 = QueryEngine(path)
 tables = e2.list_tables()
 assert "ds_x__stg" not in tables and "t" in tables, tables
