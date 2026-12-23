@@ -15,6 +15,19 @@ from ..core.store import store
 _TTL = 5.0
 _lock = threading.Lock()
 _cache: dict[str, tuple[float, int, dict[str, str]]] = {}  # workspace -> (time, datasets version, mapping)
+_rows: dict[str, tuple[float, int, list]] = {}
+
+
+def _datasets() -> list[dict]:
+    """This workspace's datasets, re-read only when a dataset changes (or after a few seconds): every query needs them."""
+    ws = tenant.current()
+    version = store.version("datasets")
+    hit = _rows.get(ws)
+    if hit and hit[1] == version and time.monotonic() - hit[0] < _TTL:
+        return hit[2]
+    rows = store.list("datasets", order=None)
+    _rows[ws] = (time.monotonic(), version, rows)
+    return rows
 
 
 def _map() -> dict[str, str]:
@@ -25,7 +38,7 @@ def _map() -> dict[str, str]:
         hit = _cache.get(ws)
         if hit and hit[1] == version and time.monotonic() - hit[0] < _TTL:
             return hit[2]
-        rows = store.list("datasets", order=None)
+        rows = _datasets()
         physical = {(r.get("physical_name") or "").lower() for r in rows}
         counts: dict[str, int] = {}
         for r in rows:
@@ -39,6 +52,7 @@ def _map() -> dict[str, str]:
 def invalidate() -> None:
     with _lock:
         _cache.clear()
+        _rows.clear()
 
 
 _PHYSICAL = re.compile(r"\bds_(\w+?)_([0-9a-f]{6})\b", re.IGNORECASE)
@@ -49,7 +63,7 @@ def restale(sql: str) -> str:
     (`ds_sales_bda92d`): point it at the current table when exactly one dataset table has that base name."""
     if not _PHYSICAL.search(sql):
         return sql
-    tables = {(r.get("physical_name") or "").lower() for r in store.list("datasets", order=None)} - {""}
+    tables = {(r.get("physical_name") or "").lower() for r in _datasets()} - {""}
     by_base: dict[str, list[str]] = {}
     for t in tables:
         m = _PHYSICAL.fullmatch(t)
@@ -70,7 +84,7 @@ def resolve(sql: str) -> str:
         sql = restale(sql)
         names = _map()
         low = sql.lower()
-        if not names or not any(n in low for n in names):
+        if not names or not any(n in low and re.search(rf"(?<!\w){re.escape(n)}(?!\w)", low) for n in names):
             return sql
         import sqlglot
         from sqlglot import exp

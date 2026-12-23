@@ -33,15 +33,26 @@ def load(dashboard_id: str) -> dict[str, Any] | None:
     return d
 
 
+def _by_id(table: str, ids: list[str]) -> dict[str, dict[str, Any]]:
+    """Several rows in one lookup: one per chart plus one per query was most of a cached dashboard's load time."""
+    if not ids:
+        return {}
+    marks = ", ".join("?" * len(ids))
+    return {r["id"]: r for r in store.list(table, where=f"id IN ({marks})", params=ids, order=None)}
+
+
 def bundle(dashboard_id: str, fresh: bool = False, params: dict[str, Any] | None = None) -> dict[str, Any]:
     """Every chart widget's chart (spec) and data in ONE call. Queries run concurrently, identical queries run once,
     and one broken widget never blanks the dashboard."""
     ids = list(dict.fromkeys(w["chart_id"] for w in store.list("dashboard_widgets", where="dashboard_id = ?", params=[dashboard_id], order=None) if w.get("chart_id")))
 
+    charts = _by_id("charts", ids)
+    queries = _by_id("queries", [c["query_id"] for c in charts.values() if c.get("query_id")])
+
     def one(chart_id: str) -> dict[str, Any]:
         try:
-            chart = store.get("charts", chart_id)
-            query = store.get("queries", chart["query_id"]) if chart and chart.get("query_id") else None
+            chart = charts.get(chart_id)
+            query = queries.get(chart.get("query_id")) if chart else None
             if not chart or not query:
                 return {"error": "chart or its query no longer exists"}
             return {"chart": chart, "data": engine.execute(query["sql"], fresh=fresh, params=params)}

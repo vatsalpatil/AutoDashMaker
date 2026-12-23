@@ -9,6 +9,7 @@ Every query reaching the analytical engine passes through sqlglot:
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 import sqlglot
 from sqlglot import expressions as exp
@@ -110,7 +111,13 @@ def wrap_pivot(sql: str) -> str:
 
 
 def validate_readonly(sql: str, row_limit: int) -> str:
-    """Return a safe, limited SQL string or raise UnsafeQueryError."""
+    """Return a safe, limited SQL string or raise UnsafeQueryError. The verdict depends only on the arguments, so it is
+    remembered: parsing cost more than serving a cached result (refusals raise, so they are never cached)."""
+    return _validate(sql, row_limit, settings.auth_enabled)
+
+
+@lru_cache(maxsize=1024)
+def _validate(sql: str, row_limit: int, auth_enabled: bool) -> str:
     sql = wrap_pivot(sql.strip().rstrip(";"))
     try:
         statements = [s for s in sqlglot.parse(sql, read="duckdb") if s is not None]
@@ -131,7 +138,7 @@ def validate_readonly(sql: str, row_limit: int) -> str:
     if not isinstance(tree, (exp.Select, exp.Union, exp.Subquery)) and tree.find(exp.Select) is None:
         raise UnsafeQueryError("Only SELECT (optionally with CTEs) queries are allowed.")
 
-    if settings.auth_enabled:
+    if auth_enabled:
         _forbid_external_access(tree)
 
     if tree.args.get("limit") is None:
