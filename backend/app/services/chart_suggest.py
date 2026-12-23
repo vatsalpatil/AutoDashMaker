@@ -80,7 +80,13 @@ def encode(chart_type: str, columns: list[str], rows: list[dict]) -> dict[str, A
     if chart_type in ("line", "area", "bar", "composed", "radar") and len(ys) > 1:
         enc["ys"] = ys[:4]
     if chart_type in ("ranked", "quadrant") and len(ys) > 1:
-        enc["color"] = ys[1]   # the second number is the previous period
+        # y = current, color = previous. Queries don't always list them in that order, and a swap turns every fall into a rise
+        earlier = [m for m in ys if re.match(r"(prev|previous|prior|last|old)(_|$)", m, re.IGNORECASE)]
+        later = [m for m in ys if m not in earlier]
+        if earlier and later:
+            enc["y"], enc["color"] = later[0], earlier[0]
+        else:
+            enc["color"] = ys[1]
     if chart_type == "reconcile":
         enc["ys"] = ys[:3]
     if chart_type == "timebreak":

@@ -463,3 +463,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 - 2026-12-24 · pivotShape, chartTheme, why.dimensions, WidgetGrid/autoFit, dash_ai._layout · live test fixes: pivots, negative bars cut off, duplicate drivers, layout holes.
 - 2026-12-24 · features/dashboards/{WidgetFilter,WidgetView} · per-widget category filter; number cards up to 6 per row.
 - 2026-12-24 · components/common/DownloadMenu, lib/exportRows · one Download button with CSV / CSV for Excel / JSON / copy, on tables and widgets.
+- 2026-12-24 · services/chart_suggest, live Sales dashboard data · ranked/quadrant no longer swap current and previous; dashboard queries now include December (old SQL noted in sales-dashboard-old-queries.sql).
