@@ -4,7 +4,7 @@ import { Button, Dialog } from '@/components/ui/kit';
 import { useApi } from '@/hooks/useApi';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { api } from '@/lib/api';
-import { timeAgo } from '@/lib/utils';
+import { serverDate, timeAgo } from '@/lib/utils';
 
 export interface Share { id: string; token: string; expires_at: string | null; active: boolean; views: number; created_at: string }
 
@@ -51,7 +51,7 @@ export function ShareDialog({ dashboardId, open, onClose }: { dashboardId: strin
               {shares.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1.5 text-xs">
                   <span className="mono min-w-0 basis-full truncate sm:basis-0 sm:flex-1" title={shareUrl(s.token)}>{shareUrl(s.token)}</span>
-                  <span className="min-w-0 flex-1 text-muted-foreground sm:flex-none">{s.views} views · {s.expires_at ? `expires ${new Date(s.expires_at).toLocaleDateString()}` : 'never expires'} · {timeAgo(s.created_at)}</span>
+                  <span className="min-w-0 flex-1 text-muted-foreground sm:flex-none">{s.views} views · {s.expires_at ? `expires ${serverDate(s.expires_at).toLocaleDateString()}` : 'never expires'} · {timeAgo(s.created_at)}</span>
                   <CopyLink token={s.token} />
                   <button type="button" aria-label="Turn off link" title="Turn off link" onClick={() => revoke(s.id)} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive"><Trash2 className="size-4" /></button>
                 </li>

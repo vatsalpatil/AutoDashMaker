@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { serverDate } from '@/lib/utils';
 import { downloadFile } from '@/lib/auth';
 import { ChevronDown, ChevronUp, Download, Play, Trash2 } from 'lucide-react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -42,7 +43,7 @@ export function ReportCard({ report, onChanged }: { report: Report; onChanged: (
             {!report.active && <Badge variant="neutral" label="paused" />}
             {report.webhook_url && <Badge variant="neutral" label="webhook" />}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">Every {every(report.schedule_minutes)}{report.last_run_at ? ` · last run ${new Date(report.last_run_at).toLocaleString()} (${report.last_rows ?? 0} rows)` : ' · not run yet'}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Every {every(report.schedule_minutes)}{report.last_run_at ? ` · last run ${serverDate(report.last_run_at).toLocaleString()} (${report.last_rows ?? 0} rows)` : ' · not run yet'}</p>
           <p className="mono mt-1 line-clamp-1 text-xs text-muted-foreground" title={report.sql}>{report.sql}</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">

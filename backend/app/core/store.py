@@ -40,6 +40,7 @@ class Store:
         # opening the file for every read/write cost ~50 ms each; a cursor of the open instance costs microseconds
         if self._base is None:
             self._base = duck.connect(self._path)
+            self._base.execute("SET GLOBAL TimeZone = 'UTC'")   # timestamps are stored as UTC on every machine
         return self._base.cursor()
 
     def _init(self) -> None:

@@ -47,6 +47,9 @@ def _grain(lo: Any, hi: Any) -> str | None:
     return "day" if days <= 62 else "week" if days <= 240 else "month" if days <= 365 * 4 else "quarter" if days <= 365 * 12 else "year"
 
 
+SLACK_DAYS = 3   # a period whose data ends this close to its end is whole (weekends, holidays, data dated 1-28)
+
+
 def _partial_cutoff(lo: Any, hi: Any, grain: str | None) -> date | None:
     """First day of the latest period when the data stops part-way through it (so that period must stay out of growth maths)."""
     if not isinstance(hi, (date, datetime)) or grain not in ("month", "year", "day", "week", "quarter"):
@@ -54,9 +57,9 @@ def _partial_cutoff(lo: Any, hi: Any, grain: str | None) -> date | None:
     d = hi.date() if isinstance(hi, datetime) else hi
     if grain in ("month", "quarter"):
         last = (d.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-        return d.replace(day=1) if d != last and grain == "month" else None
+        return d.replace(day=1) if (last - d).days > SLACK_DAYS and grain == "month" else None
     if grain == "year":
-        return d.replace(month=1, day=1) if (d.month, d.day) != (12, 31) else None
+        return d.replace(month=1, day=1) if (date(d.year, 12, 31) - d).days > SLACK_DAYS else None
     return None
 
 

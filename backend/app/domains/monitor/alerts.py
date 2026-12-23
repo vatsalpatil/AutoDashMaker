@@ -29,6 +29,20 @@ OPERATORS = {
 }
 
 
+WORDS = {"lt": "below", "lte": "at or below", "gt": "above", "gte": "at or above", "eq": "equal to"}
+
+
+def number(v: float) -> str:
+    """12,345 or 12.5: no '.00' on whole numbers."""
+    return f"{v:,.2f}".rstrip("0").rstrip(".")
+
+
+def rule_text(operator: str, threshold: float) -> str:
+    if operator.startswith("pct_"):
+        return f"a {'rise' if operator == 'pct_up_gt' else 'fall'} of more than {number(threshold)}%"
+    return f"{WORDS.get(operator, operator)} {number(threshold)}"
+
+
 def measure(sql: str) -> tuple[float | None, str | None]:
     """The metric query's single number, or why it can't be used (said so a person can fix the SQL)."""
     from ...services import sql_errors
@@ -75,8 +89,7 @@ def evaluate_alert(alert: dict[str, Any]) -> dict[str, Any]:
             msg = (f"{alert['name']}: value moved from {prev:,.2f} to {value:,.2f} "
                    f"(threshold {alert['threshold']}%)")
         else:
-            msg = (f"{alert['name']}: value {value:,.2f} breached "
-                   f"{alert['operator']} {alert['threshold']:,.2f}")
+            msg = f"{alert['name']}: value {number(value)} is {rule_text(alert['operator'], alert['threshold'])}"
     else:
         msg = f"{alert['name']}: {value:,.2f} within bounds"
 
@@ -88,7 +101,8 @@ def evaluate_alert(alert: dict[str, Any]) -> dict[str, Any]:
         "last_run_at": datetime.now(timezone.utc),
         "last_value": value, "last_status": status,
     })
-    if triggered:
+    # tell the person when it starts, not again every run while it stays that way (a % change is new each time)
+    if triggered and (alert.get("last_status") != "triggered" or alert["operator"].startswith("pct_")):
         store.insert("notifications", {
             "workspace_id": DEFAULT_WS, "alert_id": alert["id"], "message": msg,
         })

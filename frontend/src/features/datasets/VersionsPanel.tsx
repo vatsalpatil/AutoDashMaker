@@ -8,7 +8,7 @@ import { DataGrid } from '@/components/common/DataGrid';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { Loading } from '@/components/common/Loading';
 import type { PreviewResult } from '@/lib/types';
-import { countLabel } from '@/lib/utils';
+import { serverDate, countLabel } from '@/lib/utils';
 
 interface Version { version: string; created_at: string; bytes: number }
 interface VersionList { versions: Version[]; keep: number }
@@ -41,7 +41,7 @@ export function VersionsPanel({ datasetId, onRestored }: { datasetId: string; on
       <ul className="divide-y rounded-lg border">
         {versions.map((v) => (
           <li key={v.version} className="flex items-center justify-between gap-2 p-3 text-sm">
-            <span>{new Date(v.created_at).toLocaleString()} <span className="text-muted-foreground">· {(v.bytes / 1024).toFixed(0)} KB</span></span>
+            <span>{serverDate(v.created_at).toLocaleString()} <span className="text-muted-foreground">· {(v.bytes / 1024).toFixed(0)} KB</span></span>
             <span className="flex gap-2">
               <Button variant="secondary" label="Look" icon={<Eye className="size-4" />} onClick={() => show(v.version)} isDisabled={showState.busy} />
               <Button variant="secondary" label="Restore" icon={<RotateCcw className="size-4" />} onClick={() => restore(v.version)} isDisabled={restoreState.busy} />
@@ -51,7 +51,7 @@ export function VersionsPanel({ datasetId, onRestored }: { datasetId: string; on
       </ul>
       {peek && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">{new Date(versions.find((v) => v.version === peek.v)?.created_at ?? '').toLocaleString()} · {countLabel(peek.data.row_count, 'row')}</p>
+          <p className="text-sm font-medium">{serverDate(versions.find((v) => v.version === peek.v)?.created_at ?? '').toLocaleString()} · {countLabel(peek.data.row_count, 'row')}</p>
           <DataGrid columns={peek.data.columns} rows={peek.data.rows} />
         </div>
       )}

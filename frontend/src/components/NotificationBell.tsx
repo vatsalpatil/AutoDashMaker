@@ -2,14 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { AppNotification } from '@/lib/types';
-
-function relTime(iso: string) {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
-}
+import { timeAgo } from '@/lib/utils';
 
 export function NotificationBell() {
   const [unread, setUnread] = useState<AppNotification[]>([]);
@@ -63,7 +56,7 @@ export function NotificationBell() {
         <Bell className="h-5 w-5" />
         {unread.length > 0 && (
           <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white">
-            {unread.length}
+            {unread.length > 99 ? '99+' : unread.length}
           </span>
         )}
       </button>
@@ -86,7 +79,7 @@ export function NotificationBell() {
                   className={`flex w-full flex-col gap-0.5 border-b border-border px-3 py-2 text-left last:border-0 hover:bg-muted/40 ${n.read ? 'opacity-60' : ''}`}
                 >
                   <span className="text-sm text-foreground">{n.message}</span>
-                  <span className="text-xs text-muted-foreground/70">{relTime(n.created_at)}</span>
+                  <span className="text-xs text-muted-foreground/70">{timeAgo(n.created_at)}</span>
                 </button>
               ))
             )}

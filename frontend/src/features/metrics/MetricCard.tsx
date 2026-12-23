@@ -35,7 +35,7 @@ export function MetricCard({ metric, value, datasetName, pinned, busy, onAsk, on
             <span className="text-3xl font-bold tabular-nums">{formatValue(value.value)}</span>
             {delta !== null && (
               <span className={cn('inline-flex items-center gap-0.5 text-xs font-medium', delta >= 0 ? 'text-success' : 'text-destructive')} title="Latest month vs the month before">
-                {delta >= 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}{Math.abs(delta).toFixed(1)}% vs last month
+                {delta >= 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}{Math.abs(delta).toFixed(1)}% latest month vs the one before
               </span>
             )}
           </div>

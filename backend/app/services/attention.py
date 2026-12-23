@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from ..core.store import store
+from ..domains.monitor.alerts import number, rule_text
 from .brief import dashboard_brief
 from .refresh import age_minutes, is_overdue
 from ..core import tenant
@@ -35,7 +36,7 @@ def _alert_items() -> list[dict[str, Any]]:
     for a in store.list("alerts", where="active = TRUE", order=None):
         if a.get("last_status") == "triggered":
             items.append(_item("high", "alert", f"Alert triggered: {a['name']}",
-                               f"Last value {a.get('last_value')} breached {a['operator']} {a['threshold']}.",
+                               f"Last value {number(a.get('last_value') or 0)}; the alert is for {rule_text(a['operator'], a['threshold'])}.",
                                "/alerts", alert_id=a["id"], value=a.get("last_value")))
         elif a.get("last_status") == "error":
             items.append(_item("medium", "alert", f"Alert failing: {a['name']}",

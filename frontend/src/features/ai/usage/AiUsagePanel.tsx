@@ -5,7 +5,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { Card } from '@/components/ui/kit';
 import { AsyncView } from '@/components/common/AsyncView';
 import { useApi } from '@/hooks/useApi';
-import { cn } from '@/lib/utils';
+import { serverDate, cn } from '@/lib/utils';
 import { ProviderUsageCard } from './ProviderUsageCard';
 import { PoolSummary } from './PoolSummary';
 import { compact, type UsageReport, type UsageSum } from './usageModel';
@@ -112,7 +112,7 @@ export default function AiUsagePanel() {
                   <tbody>
                     {r.recent.map((c, i) => (
                       <tr key={i} className="border-t">
-                        <td className="py-1 pr-3 whitespace-nowrap">{new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                        <td className="py-1 pr-3 whitespace-nowrap">{serverDate(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
                         <td className="pr-3">{c.feature}</td>
                         <td className="max-w-40 truncate pr-3 font-mono">{c.model}</td>
                         <td className="pr-3 text-right tabular-nums">{compact(c.tokens_in + c.tokens_out)}</td>

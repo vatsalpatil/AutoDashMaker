@@ -5,7 +5,7 @@ import { Loading } from '@/components/common/Loading';
 import { Badge, Button, Card } from '@/components/ui/kit';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { api } from '@/lib/api';
-import { fmt } from '@/lib/utils';
+import { fmt, serverDate } from '@/lib/utils';
 import type { Alert, AlertRun, AlertRunResult } from '@/lib/types';
 import { StatusBadge, opLabel } from './alertOps';
 
@@ -32,6 +32,8 @@ export function AlertCard({ alert, datasetName, onChanged }: { alert: Alert; dat
     if (!historyOpen && runs === null) setRuns(await api.get<AlertRun[]>(`/alerts/${alert.id}/runs`));
     setHistoryOpen((o) => !o);
   });
+  // what the alert watches: its dataset, else the first table its query reads
+  const subject = datasetName ?? alert.metric_sql.match(/\bfrom\s+"?([\w.]+)/i)?.[1];
   const error = run.error ?? tog.error ?? del.error ?? hist.error;
 
   return (
@@ -44,12 +46,12 @@ export function AlertCard({ alert, datasetName, onChanged }: { alert: Alert; dat
             {!alert.active && <Badge variant="neutral" label="paused" />}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {datasetName ?? alert.dataset_id} — {opLabel(alert.operator)} {fmt(alert.threshold)} · every {alert.schedule_minutes} min
+            {subject ? `${subject} — ` : ''}{opLabel(alert.operator)} {fmt(alert.threshold)} · every {alert.schedule_minutes} min
           </p>
           {alert.last_value != null && (
             <p className="mt-0.5 text-sm text-muted-foreground">
               Last value: <span className="font-medium text-foreground">{fmt(alert.last_value)}</span>
-              {alert.last_run_at && <span className="text-xs"> · {new Date(alert.last_run_at).toLocaleString()}</span>}
+              {alert.last_run_at && <span className="text-xs"> · {serverDate(alert.last_run_at).toLocaleString()}</span>}
             </p>
           )}
         </div>
@@ -70,7 +72,7 @@ export function AlertCard({ alert, datasetName, onChanged }: { alert: Alert; dat
               <tbody className="divide-y">
                 {runs.map((r) => (
                   <tr key={r.id}>
-                    <td className="px-3 py-1.5">{new Date(r.ran_at ?? r.created_at ?? '').toLocaleString()}</td>
+                    <td className="px-3 py-1.5">{serverDate(r.ran_at ?? r.created_at ?? '').toLocaleString()}</td>
                     <td className="px-3 py-1.5">{fmt(r.value)}</td>
                     <td className="px-3 py-1.5"><StatusBadge status={r.status} /></td>
                     <td className="max-w-xs truncate px-3 py-1.5 text-muted-foreground">{r.message ?? ''}</td>

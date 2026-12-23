@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/kit';
 import type { AnswerLineage } from '@/lib/types';
-import { countLabel } from '@/lib/utils';
+import { serverDate, countLabel } from '@/lib/utils';
 
 const list = (v?: string[]) => (v && v.length ? v.join(', ') : '');
 
@@ -35,7 +35,7 @@ export function LineagePanel({ lineage }: { lineage: AnswerLineage }) {
             {lineage.datasets.map((d) => (
               <li key={d.id}>
                 <Link to={`/datasets/${d.id}`} className="font-medium text-primary hover:underline">{d.name}</Link>
-                <span className="text-muted-foreground"> · {d.table}{d.refreshed_at || d.updated_at ? ` · updated ${new Date((d.refreshed_at || d.updated_at)!).toLocaleString()}` : ''}</span>
+                <span className="text-muted-foreground"> · {d.table}{d.refreshed_at || d.updated_at ? ` · updated ${serverDate((d.refreshed_at || d.updated_at)!).toLocaleString()}` : ''}</span>
               </li>
             ))}
           </ul>

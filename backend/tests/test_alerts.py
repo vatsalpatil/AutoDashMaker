@@ -34,3 +34,29 @@ run = evaluate_alert(store.get("alerts", a["id"]))
 assert run["status"] == "error" and "gone" in run["message"], run
 assert store.get("alerts", a["id"])["last_status"] == "error"
 print("test_alerts OK")
+
+# an alert that stays triggered notifies once; times are stored as UTC whatever the machine's zone
+from datetime import datetime, timezone
+
+a = store.insert("alerts", {"name": "stays high", "metric_sql": "SELECT 5", "operator": "gt", "threshold": 1.0,
+                            "schedule_minutes": 60, "channel": "in_app", "active": True})
+count = lambda: len(store.list("notifications", where="alert_id = ?", params=[a["id"]]))
+for _ in range(3):
+    evaluate_alert(store.get("alerts", a["id"]))
+assert count() == 1, count()
+stored = datetime.fromisoformat(str(store.get("alerts", a["id"])["last_run_at"]))
+assert abs((datetime.now(timezone.utc).replace(tzinfo=None) - stored).total_seconds()) < 60, stored
+print("alert repeat + UTC OK")
+
+from datetime import date
+from app.services.attention import attention_report  # noqa: F401,E402 - import must not cycle
+from app.domains.monitor.alerts import rule_text, number
+from app.services.dash_profile import _partial_cutoff
+
+assert number(18.0) == "18" and number(1234.5) == "1,234.5" and number(0.0) == "0"
+assert rule_text("gt", 100.0) == "above 100" and rule_text("pct_up_gt", 10) == "a rise of more than 10%"
+lo = date(2025, 1, 1)
+assert _partial_cutoff(lo, date(2025, 12, 28), "month") is None            # whole December
+assert _partial_cutoff(lo, date(2025, 12, 14), "month") == date(2025, 12, 1)
+assert _partial_cutoff(lo, date(2025, 12, 31), "year") is None
+print("wording + whole-period OK")
