@@ -21,11 +21,13 @@ alerts scheduler (`services/alerts.py::scheduler_loop`, started in `Main.py` lif
 - `native.py` - only importer of the Rust crate `native/` (`flatten`, `flat_ndjson`), Python fallback. `fastjson.py` - `@fast_json(router.x(...))` orjson replies for row-returning routes (function itself unchanged).
 - `native/` (Rust) - `src/lib.rs` bindings, `src/flatten.rs`; tests `cargo test` + `tests/test_native.py`.
 ### connectors/ (each: test / discover / ingest; `registry.py` maps type → class, `base.py` interface)
-- `files.py` CSV/TSV/TXT/Parquet/JSON/JSONL/XLSX (DuckDB) + XLS/XLSB/ODS (calamine) · `postgres.py` · `mysql.py` · `sqlite.py` (DuckDB read-only attach) · `rest.py` (record_path + flatten; GraphQL) · `paging.py` (REST pagination: auto next-link/cursor/skip-limit, capped) · `stream.py` (WebSocket: bounded capture of N msgs / S s per import/refresh) · `web.py` (Google Sheets share link, direct URL; one file per URL). Router allows exactly the registry's types. Control/management design: `Plan/connectors-control.md`.
+- `files.py` CSV/TSV/TXT/Parquet/JSON/JSONL/XLSX (DuckDB) + XLS/XLSB/ODS (calamine), one dataset per sheet · `databricks.py` (SQL Statement Execution REST) · `powerbi.py` (REST + DAX) · `tabular.py` (API rows → table) · `postgres.py` · `mysql.py` · `sqlite.py` (DuckDB read-only attach) · `rest.py` (record_path + flatten; GraphQL) · `paging.py` (REST pagination: auto next-link/cursor/skip-limit, capped) · `stream.py` (WebSocket: bounded capture of N msgs / S s per import/refresh) · `web.py` (Google Sheets share link, direct URL; one file per URL). Router allows exactly the registry's types. Control/management design: `Plan/connectors-control.md`.
 ### domains/ (modular monolith, migrating from services/+routers/ one domain at a time — Plan/developer-experience.md)
 - `domains/monitor/`: `alerts.py` (measure, evaluate_alert, scheduler_loop), `reports.py` (run_report, reports_loop),
   `alerts_api.py` / `reports_api.py` (routers). Old paths `services/alerts.py` etc. are sys.modules aliases (same module).
 - Boundaries checked by `Scripts/check_imports.py` (in verify): core imports nothing above it; no private cross-domain imports.
+- `services/workbooks.py` — sheet list (`POST /api/sources/inspect`) + multi-sheet upload (`POST /api/datasets/upload` form `sheets`). `datasets.source_object` = table/sheet name in the source (refresh uses it, not the display name).
+- Data Sources page: `features/sources/explorer/` (folder tree: `explorerModel.ts` pure, `useDiscovery`, `ExplorerTree`, `SourceExplorer`, `FolderContents`) + `UploadDialog`/`SheetPicker`.
 - `services/catalog.py`: typed (TypedDict) batched reads — `catalog.columns_of(ids)` = one query. Use instead of store.list loops.
 
 ### services/ (business logic)

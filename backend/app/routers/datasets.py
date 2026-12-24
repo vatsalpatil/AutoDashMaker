@@ -1,4 +1,5 @@
 """Datasets: upload files, ingest from sources, schema discovery, preview."""
+import json
 from pathlib import Path
 
 from fastapi import APIRouter, Form, HTTPException, UploadFile
@@ -8,7 +9,7 @@ from ..connectors import ConnectorError
 from ..core.fastjson import fast_json
 from ..core.config import settings
 from ..core.store import store
-from ..services import audit, columnar, dataset_meta, disk, quota, refresh_jobs
+from ..services import audit, columnar, dataset_meta, disk, quota, refresh_jobs, workbooks
 from ..services.engine import engine
 from ..services.ingest import ingest_source, refresh_dataset, new_source
 from ..services.refresh import age_minutes, is_overdue
@@ -31,9 +32,11 @@ def list_datasets():
 
 
 @router.post("/upload")
-async def upload(file: UploadFile, name: str | None = Form(None), folder: str | None = Form(None)):
-    """Upload a CSV/Excel/Parquet/JSON file and register it as a dataset (optional own name + folder)."""
-    name, folder = (v if isinstance(v, str) else None for v in (name, folder))  # called directly (tests): Form defaults
+async def upload(file: UploadFile, name: str | None = Form(None), folder: str | None = Form(None),
+                 sheets: str | None = Form(None)):
+    """Upload a CSV/Excel/Parquet/JSON file and register it as a dataset (optional own name + folder).
+    `sheets` (JSON list of sheet names) imports each chosen sheet of a workbook as its own dataset."""
+    name, folder, sheets = (v if isinstance(v, str) else None for v in (name, folder, sheets))  # called directly (tests): Form defaults
     filename = Path((file.filename or "").replace("\\", "/")).name  # strip any directory part (path traversal)
     if not filename:
         raise HTTPException(400, "missing file name")
@@ -51,6 +54,12 @@ async def upload(file: UploadFile, name: str | None = Form(None), folder: str | 
     try:
         _save_capped(file, dest)
         with new_source({"name": filename, "type": "file", "config": {"path": str(dest)}}) as src:
+            chosen = json.loads(sheets) if sheets else []
+            if chosen:
+                try:
+                    return workbooks.import_sheets(src, (name or '').strip() or dest.stem, [str(s) for s in chosen], folder)
+                except (ConnectorError, dataset_meta.MetaError) as e:
+                    raise HTTPException(400, str(e))
             return _ingest(src, (name or '').strip() or dest.stem, name=name, folder=folder)
     finally:
         if quota.enforced():  # hosted: the Parquet copy is the dataset; keeping the original would double the storage

@@ -13,7 +13,7 @@ from ..connectors import get_connector, ConnectorError
 from ..connectors.tls import CERT_EXTENSIONS, MAX_CERT_BYTES, cert_dir
 from ..core.secret_fields import public_source, restore
 from ..core.store import store
-from ..services import audit
+from ..services import audit, workbooks
 from ..core import tenant
 
 router = APIRouter(prefix="/api/sources", tags=["sources"])
@@ -59,6 +59,15 @@ async def upload_cert(file: UploadFile):
     dest.write_bytes(data)
     audit.record("source.cert", detail=f"uploaded {name}")
     return {"path": str(dest), "name": name}
+
+
+@router.post("/inspect")
+def inspect_file(file: UploadFile):
+    """Sheet names of a workbook about to be uploaded, so the user can pick which become datasets. Nothing is kept."""
+    try:
+        return {"sheets": workbooks.sheet_names(file.filename or "", file.file)}
+    except ConnectorError as e:
+        raise HTTPException(400, str(e))
 
 
 def _stored_upload(src: dict, datasets: list[dict]) -> str | None:

@@ -1,6 +1,8 @@
 from .base import DataConnector
+from .databricks import DatabricksConnector
 from .files import FileConnector
 from .postgres import PostgresConnector
+from .powerbi import PowerBIConnector
 from .rest import GraphQLConnector, RestConnector
 from .mysql import MySQLConnector
 from .sqlite import SQLiteConnector
@@ -12,6 +14,8 @@ CONNECTOR_TYPES = {
     "postgres": PostgresConnector,
     "mysql": MySQLConnector,
     "sqlite": SQLiteConnector,
+    "databricks": DatabricksConnector,
+    "powerbi": PowerBIConnector,
     "rest": RestConnector,
     "graphql": GraphQLConnector,
     "url": UrlConnector,

@@ -76,6 +76,10 @@ export interface BlendManyIn {
   dataset_ids: string[];
 }
 
+export interface Body_inspect_file_api_sources_inspect_post {
+  file: string;
+}
+
 export interface Body_transcribe_api_voice_transcribe_post {
   file: string;
   language?: string;
@@ -85,6 +89,7 @@ export interface Body_upload_api_datasets_upload_post {
   file: string;
   name?: string | null;
   folder?: string | null;
+  sheets?: string | null;
 }
 
 export interface Body_upload_cert_api_sources_files_post {

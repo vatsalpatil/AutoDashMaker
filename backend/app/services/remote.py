@@ -152,7 +152,7 @@ def link_source(src: dict, remote_name: str, friendly_name: str) -> dict[str, An
     ds = store.insert("datasets", {
         "organization_id": DEFAULT_ORG, "workspace_id": DEFAULT_WS, "created_by": DEFAULT_USER,
         "source_id": src["id"], "name": friendly_name, "kind": src["type"], "physical_name": view,
-        "row_count": count, "column_count": len(columns), "remote_table": remote_name,
+        "row_count": count, "column_count": len(columns), "remote_table": remote_name, "source_object": remote_name,
         "refreshed_at": datetime.now(timezone.utc),
     })
     for c in columns:
@@ -187,7 +187,7 @@ def convert_to_linked(ds: dict[str, Any], remote_name: str | None = None) -> dic
     src = store.get("datasources", ds["source_id"]) if ds.get("source_id") else None
     if not src or src["type"] not in ("mysql", "postgres", "sqlite"):
         raise ConnectorError("only datasets copied from a database can be switched to a live link")
-    remote = remote_name or ds["name"]
+    remote = remote_name or ds.get("source_object") or ds["name"]
     table = ds["physical_name"]
     try:
         with engine.writer() as con:

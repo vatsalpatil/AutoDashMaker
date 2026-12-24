@@ -32,9 +32,9 @@ export function FolderField({ value, onChange, disabled }: { value: string; onCh
 }
 
 /** Name + folder (+ description) for a dataset: used when adding a file and when editing a dataset later. */
-export function DatasetMetaDialog({ open, title, hint, initial, submitLabel, withDescription, onClose, onSubmit }: {
+export function DatasetMetaDialog({ open, title, hint, initial, submitLabel, withDescription, onClose, onSubmit, children }: {
   open: boolean; title: string; hint?: string; initial: DatasetMeta; submitLabel: string; withDescription?: boolean;
-  onClose: () => void; onSubmit: (meta: DatasetMeta) => Promise<unknown>;
+  onClose: () => void; onSubmit: (meta: DatasetMeta) => Promise<unknown>; children?: React.ReactNode;
 }) {
   const [meta, setMeta] = useState<DatasetMeta>(initial);
   useEffect(() => { if (open) setMeta(initial); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- reset per opening
@@ -51,6 +51,7 @@ export function DatasetMetaDialog({ open, title, hint, initial, submitLabel, wit
         <ErrorBanner message={error} />
         <TextInput label="Dataset name" value={meta.name} onChange={set('name')} isDisabled={busy} autoFocus required maxLength={80}
           placeholder="What you'll call it in Ask, SQL and charts" />
+        {children}
         <FolderField value={meta.folder} onChange={set('folder')} disabled={busy} />
         {withDescription && <TextInput label="Description (optional)" value={meta.description ?? ''} onChange={set('description')} isDisabled={busy} maxLength={500} />}
         <div className="flex justify-end gap-2">

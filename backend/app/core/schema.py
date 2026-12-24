@@ -219,4 +219,5 @@ MIGRATIONS = [
     "ALTER TABLE activity_log ADD COLUMN region TEXT",
     "ALTER TABLE activity_log ADD COLUMN city TEXT",
     "ALTER TABLE datasets ADD COLUMN folder TEXT",  # optional grouping in Data Sources ('Finance' or 'Finance/2026')
+    "ALTER TABLE datasets ADD COLUMN source_object TEXT",  # table / sheet name inside the source (refresh survives a rename)
 ]

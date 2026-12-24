@@ -24,15 +24,17 @@ export function useSources() {
   }
 
   /** Upload with the user's own name/folder; throws so the naming dialog can show the error and stay open. */
-  const upload = async (file: File, meta?: { name: string; folder: string }) => {
+  const upload = async (file: File, meta?: { name: string; folder: string }, sheets?: string[]) => {
     setUploading(true);
     try {
       const fd = new FormData();
       fd.append('file', file);
       if (meta?.name) fd.append('name', meta.name);
       if (meta?.folder) fd.append('folder', meta.folder);
-      await api.form('/datasets/upload', fd);
+      if (sheets?.length) fd.append('sheets', JSON.stringify(sheets));
+      const out = await api.form<{ errors?: string[] }>('/datasets/upload', fd);
       reload();
+      setError(out.errors?.length ? `Some sheets were not imported. ${out.errors.join('; ')}` : null);
     } finally {
       setUploading(false);
     }

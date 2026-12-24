@@ -13,9 +13,11 @@ import { typeBadge, typeLabel } from './sourceSchemas';
 type TestResult = { ok: boolean; detail: string };
 
 /** Saved connections: live health, edit / test / delete. Test results are kept per source until reload. */
-export function ConnectionsTab({ sources, view, onEdit, onImport, onRemove }: {
+export function ConnectionsTab({ sources, view, health = true, onEdit, onImport, onRemove }: {
   sources: Source[];
   view: ListViewMode;
+  /** show the all-sources health panel above the list */
+  health?: boolean;
   onEdit: (s: Source) => void;
   onImport: (s: Source) => void;
   onRemove: (id: string) => void;
@@ -70,7 +72,7 @@ export function ConnectionsTab({ sources, view, onEdit, onImport, onRemove }: {
 
   return (
     <>
-      <SourceHealth />
+      {health && <SourceHealth />}
       <ResourceList
         items={sources}
         view={view}

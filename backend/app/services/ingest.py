@@ -67,7 +67,7 @@ def ingest_source(src: dict, friendly_name: str, discover_name: str | None = Non
         "organization_id": DEFAULT_ORG, "workspace_id": DEFAULT_WS,
         "created_by": DEFAULT_USER,
         "source_id": src["id"], "name": friendly_name,
-        "kind": src["type"], "physical_name": table,
+        "kind": src["type"], "physical_name": table, "source_object": discover_name,
         "row_count": result["row_count"], "column_count": len(result["columns"]),
     })
     from . import column_stats
@@ -105,7 +105,7 @@ def refresh_dataset(dataset_id: str) -> dict[str, Any]:
         src = store.get("datasources", ds["source_id"]) if ds.get("source_id") else None
         if not src:
             raise ConnectorError("dataset has no source to refresh from")
-        result = ingest_source(src, ds["name"], target_table=ds["physical_name"])
+        result = ingest_source(src, ds["name"], ds.get("source_object"), target_table=ds["physical_name"])
         rows, cols = result["row_count"], len(result["columns"])
     store.update("datasets", dataset_id, {
         "refreshed_at": datetime.now(timezone.utc), "row_count": rows, "column_count": cols,

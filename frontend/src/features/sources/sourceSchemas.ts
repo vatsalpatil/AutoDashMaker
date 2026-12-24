@@ -71,6 +71,33 @@ export const SOURCE_SCHEMAS: SourceSchema[] = [
   database('postgres', 'PostgreSQL', '5432', 'blue'),
   database('mysql', 'MySQL', '3306', 'warning'),
   {
+    id: 'databricks', label: 'Databricks', badge: 'warning', grid: true,
+    fields: [
+      nameField,
+      { key: 'host', label: 'Server hostname', placeholder: 'adb-1234.5.azuredatabricks.net' },
+      { key: 'warehouse_id', label: 'SQL warehouse HTTP path', placeholder: '/sql/1.0/warehouses/abc123' },
+      { key: 'token', label: 'Access token', kind: 'password' },
+      { key: 'catalog', label: 'Catalog (blank = all)', placeholder: 'main' },
+      { key: 'schema', label: 'Schema (blank = all)' },
+    ],
+    hint: 'In Databricks: SQL Warehouses → your warehouse → Connection details. Create a token under Settings → Developer. Tables are copied into Dashtor.',
+    toConfig: (v) => ({ host: v.host, warehouse_id: v.warehouse_id, token: v.token, catalog: v.catalog || undefined, schema: v.schema || undefined }),
+  },
+  {
+    id: 'powerbi', label: 'Power BI', badge: 'warning', grid: true,
+    fields: [
+      nameField,
+      { key: 'workspace_id', label: 'Workspace ID', placeholder: 'from the URL: /groups/<id>/' },
+      { key: 'tenant_id', label: 'Tenant ID' },
+      { key: 'client_id', label: 'Client (app) ID' },
+      { key: 'client_secret', label: 'Client secret', kind: 'password' },
+      { key: 'access_token', label: 'Or: access token (expires in about 1 hour)', kind: 'password' },
+    ],
+    hint: 'Register an app in Microsoft Entra, allow service principals to use Power BI APIs, and add it to the workspace as Member. Up to 100,000 rows per table.',
+    toConfig: (v) => ({ workspace_id: v.workspace_id || undefined, tenant_id: v.tenant_id || undefined, client_id: v.client_id || undefined,
+      client_secret: v.client_secret || undefined, access_token: v.access_token || undefined }),
+  },
+  {
     id: 'sqlite', label: 'SQLite', badge: 'green',
     fields: [nameField, { key: 'path', label: 'File path (absolute)', placeholder: 'C:/data/mydb.sqlite' }],
     hint: 'Absolute path to the .sqlite/.db file on the server.',
@@ -167,9 +194,9 @@ export function valuesFromSource(schema: SourceSchema, source: Source): Record<s
 /** The `{name, type, config}` body for POST/PATCH /sources and POST /sources/test. */
 export function buildPayload(schema: SourceSchema, values: Record<string, string>, editing?: Source | null) {
   const config = schema.toConfig?.(values) ?? {};
-  // editing a database source with the password left blank keeps the stored one
-  if (editing && schema.fields.some((f) => f.kind === 'password') && !config.password) {
-    config.password = editing.config?.password ?? '';
+  // editing a source with a secret left blank keeps the stored one
+  for (const f of editing ? schema.fields : []) {
+    if (f.kind === 'password' && !config[f.key] && editing?.config?.[f.key]) config[f.key] = editing.config[f.key];
   }
   return { name: values.name, type: schema.id, config, source_id: editing?.id };
 }

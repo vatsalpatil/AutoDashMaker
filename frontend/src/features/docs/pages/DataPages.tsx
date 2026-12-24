@@ -8,9 +8,13 @@ export function SourcesPage() {
       <H2>How importing works</H2>
       <P>When you import, {BRAND_NAME} reads the rows from the source once, saves a copy inside your private workspace as a <b>dataset</b>. Queries then run on that copy — fast, and your production database is not hit by every chart. To pick up new data, <b>Refresh</b> the dataset (by hand or on an auto-refresh schedule).</P>
       <Note>Credentials are encrypted at rest and masked in every API response. Even you will see <code>••••</code> after saving a password.</Note>
+      <H2>Finding your data</H2>
+      <P><b>Data Sources</b> opens as folders: <b>By source</b> (type → connection → schema → table) or <b>My folders</b> (the folders you give your datasets). Tables marked <i>not added</i> can be added from there.</P>
       <H2>Supported source types</H2>
       <Table head={['type', 'Use it for', 'What you provide']} rows={[
-        ['file', 'CSV, TSV, JSON, Parquet, Excel (.xlsx/.xls/.xlsb), OpenDocument (.ods)', 'Drag and drop the file (max 50 MB)'],
+        ['file', 'CSV, TSV, JSON, Parquet, Excel (.xlsx/.xls/.xlsb), OpenDocument (.ods)', 'Drag and drop the file (max 50 MB); pick which workbook sheets to add'],
+        ['databricks', 'Tables of a Databricks SQL warehouse (imported as a copy)', 'server hostname, warehouse HTTP path, access token, optional catalog and schema'],
+        ['powerbi', 'Tables of Power BI semantic models (imported as a copy, up to 100,000 rows each)', 'workspace ID, plus tenant ID, client ID and secret of an app, or an access token'],
         ['postgres', 'PostgreSQL and compatibles: Supabase, Redshift, CockroachDB, Neon', 'host, port, database, user, password, SSL mode'],
         ['mysql', 'MySQL, MariaDB, TiDB, PlanetScale', 'host, port, database, user, password'],
         ['rest', 'Any JSON HTTP API', 'URL, method, headers, record path, pagination'],
@@ -21,6 +25,7 @@ export function SourcesPage() {
       <H2>Examples</H2>
       <Tabs tabs={[
         { label: 'PostgreSQL', body: <><P>Create a read-only user on your database first — {BRAND_NAME} only ever reads, but least privilege is good practice.</P><Code title="on your Postgres" code={`CREATE USER dashtor_ro WITH PASSWORD '…';\nGRANT USAGE ON SCHEMA public TO dashtor_ro;\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO dashtor_ro;`} /><P>Then <b>Add data → PostgreSQL</b>, fill host/port/database/user/password, click <b>Test</b>, and pick the tables to import.</P></> },
+        { label: 'Power BI', body: <P>In Microsoft Entra register an app and create a client secret. A Power BI admin must allow service principals to use Power BI APIs and the <b>Execute Queries</b> REST API; then add the app to the workspace as a Member. <code>.pbix</code> files can't be read directly: connect the published model, or export to Excel.</P> },
         { label: 'REST API', body: <><P>The response is flattened into columns. Use <b>record path</b> to point at the array of rows inside the JSON.</P><Code title="response" code={`{ "data": { "items": [ { "id": 1, "price": { "amount": 9.5 } } ] } }`} /><P>record path <code>data.items</code> → columns <code>id</code>, <code>price.amount</code> (nested keys are joined with <code>.</code>). Only GET requests are retried on failure.</P></> },
         { label: 'Google Sheets', body: <P>Set the sheet to <b>Anyone with the link → Viewer</b>, copy the link and paste it as a Google Sheets source. {BRAND_NAME} downloads it as CSV. Each refresh re-downloads the sheet.</P> },
         { label: 'API Studio', body: <P>For tricky APIs (auth flows, pagination, GraphQL), build and test the request in <b>API Studio</b> first — environments, curl import, history — then click <b>Save as source</b> or <b>Save as dataset</b>.</P> },

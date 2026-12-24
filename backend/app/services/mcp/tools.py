@@ -64,8 +64,8 @@ TOOLS: list[tuple[str, str, dict, Handler, bool]] = [   # name, description, inp
      lambda api, a: _const(GUIDE), True),
     ("list_sources", "List connected data sources (databases, files, APIs).", S({}),
      lambda api, a: api.get("/api/sources"), True),
-    ("connect_source", "Connect a new data source. type: postgres | mysql | sqlite | rest | graphql | web | file. "
-     "config holds the connection fields (e.g. host, port, database, user, password; or url for rest).",
+    ("connect_source", "Connect a new data source. type: postgres | mysql | sqlite | rest | graphql | url | gsheets | databricks | powerbi | file. "
+     "config holds the connection fields (e.g. host, port, database, user, password; url for rest; host, warehouse_id, token, catalog for databricks; tenant_id, client_id, client_secret, workspace_id for powerbi).",
      S({"name": STR, "type": STR, "config": OBJ}, ("name", "type")),
      lambda api, a: api.post("/api/sources", {"name": a["name"], "type": a["type"], "config": a.get("config") or {}}), False),
     ("list_source_tables", "List the tables/endpoints a source offers (to import).", S({"source_id": STR}, ("source_id",)),

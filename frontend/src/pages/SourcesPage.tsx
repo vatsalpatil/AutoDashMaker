@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Braces, Database, GitMerge, Maximize2, Minimize2, Plus, Table2 } from 'lucide-react';
+import { Braces, FolderTree, GitMerge, Maximize2, Minimize2, Plus } from 'lucide-react';
 import { BlendDialog } from '@/components/BlendDialog';
 import { RelationshipsPanel } from '@/components/RelationshipsPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { SearchBox, UnderlineTabs, ViewToggle } from '@/components/common/ListControls';
+import { UnderlineTabs } from '@/components/common/ListControls';
 import { Loading } from '@/components/common/Loading';
 import { useFieldFilters, type FieldDef } from '@/components/common/useFieldFilters';
 import { PageHeader } from '@/components/common/PageHeader';
 import { UploadDropzone } from '@/components/common/UploadDropzone';
 import { Button } from '@/components/ui/kit';
-import { ConnectionsTab } from '@/features/sources/ConnectionsTab';
-import { DatasetsTab } from '@/features/sources/DatasetsTab';
+import { SourceExplorer } from '@/features/sources/explorer/SourceExplorer';
+import { UploadDialog } from '@/features/sources/UploadDialog';
 import { ImportTablesDialog } from '@/features/sources/ImportTablesDialog';
 import { SourcePanel } from '@/features/sources/SourcePanel';
 import { useSources } from '@/features/sources/useSources';
@@ -20,9 +20,8 @@ import { useListView } from '@/hooks/useListView';
 import type { Dataset, Source } from '@/lib/types';
 import { api } from '@/lib/api';
 import { DatasetMetaDialog } from '@/features/datasets/DatasetMetaDialog';
-import { DatasetFolders } from '@/features/sources/DatasetFolders';
 
-type Tab = 'datasets' | 'connections' | 'relationships';
+type Tab = 'explorer' | 'relationships';
 
 const DATASET_FIELDS: FieldDef<Dataset>[] = [
   { id: 'name', label: 'Name', type: 'text', get: (d) => d.name },
@@ -31,15 +30,15 @@ const DATASET_FIELDS: FieldDef<Dataset>[] = [
   { id: 'folder', label: 'Folder', type: 'text', get: (d) => d.folder ?? '' },
 ];
 
-/** Datasets (what you can query) and connections (where they come from). Thin: logic is in features/sources. */
+/** A folder explorer over connections and datasets, plus relationships. Thin: logic is in features/sources. */
 export default function SourcesPage() {
   const s = useSources();
   const list = useListView();
   const filters = useFieldFilters(DATASET_FIELDS);
-  const [tab, setTab] = useState<Tab>('datasets');
+  const [tab, setTab] = useState<Tab>('explorer');
   const [dialog, setDialog] = useState<{ open: boolean; editing: Source | null }>({ open: false, editing: null });
   const [blendOpen, setBlendOpen] = useState(false);
-  const [importing, setImporting] = useState<Source | null>(null);
+  const [importing, setImporting] = useState<{ source: Source; object?: string } | null>(null);
   const full = useFullscreen<HTMLDivElement>();
   const [pendingFile, setPendingFile] = useState<File | null>(null);   // dropped file waiting for its name + folder
   const [editing, setEditing] = useState<Dataset | null>(null);
@@ -66,45 +65,36 @@ export default function SourcesPage() {
 
       {!dialog.open && <UploadDropzone onFile={(f) => { if (!pendingFile && !s.uploading) setPendingFile(f); }} busy={s.uploading} title="Drag a CSV, Parquet, Excel, or JSON file here" busyTitle="Uploading and ingesting dataset…" />}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+      <div className="border-b pb-3">
         <UnderlineTabs<Tab>
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: 'datasets', label: 'Datasets', icon: <Table2 className="h-4 w-4" />, count: s.datasets.length },
-            { id: 'connections', label: 'Connected Sources', icon: <Database className="h-4 w-4" />, count: s.sources.length },
+            { id: 'explorer', label: 'Explorer', icon: <FolderTree className="h-4 w-4" />, count: s.datasets.length },
             { id: 'relationships', label: 'Relationships', icon: <GitMerge className="h-4 w-4" /> },
           ]}
         />
-        {tab !== 'relationships' && <div className="flex items-center gap-3">
-          <SearchBox value={list.query} onChange={list.setQuery} placeholder={`Search ${tab === 'datasets' ? 'datasets' : 'sources'}…`} />
-          <ViewToggle value={list.view} onChange={list.setView} />
-        </div>}
       </div>
 
-      {tab === 'datasets' && <div className="flex flex-wrap items-center gap-2">{filters.bar}</div>}
-      {tab === 'relationships' ? <RelationshipsPanel datasets={s.datasets} /> : tab === 'datasets' ? (
-        <DatasetFolders
-          datasets={filters.apply(list.filter(s.datasets, (d) => [d.name, d.kind, d.folder ?? '']))}
-          render={(items) => (
-            <DatasetsTab datasets={items} view={list.view} refreshing={s.refreshing} onRefresh={s.refreshDataset} onRemove={s.removeDataset} onEdit={setEditing} />
-          )}
-        />
-      ) : (
-        <ConnectionsTab
-          sources={list.filter(s.sources, (x) => [x.name, x.type])}
-          view={list.view}
-          onEdit={(src) => setDialog({ open: true, editing: src })}
-          onImport={setImporting}
-          onRemove={s.removeSource}
+      {tab === 'relationships' ? <RelationshipsPanel datasets={s.datasets} /> : (
+        <SourceExplorer
+          sources={s.sources}
+          datasets={s.datasets}
+          list={list}
+          filter={filters.apply}
+          filterBar={filters.bar}
+          refreshing={s.refreshing}
+          onRefresh={s.refreshDataset}
+          onRemove={s.removeDataset}
+          onEdit={setEditing}
+          onEditSource={(src) => setDialog({ open: true, editing: src })}
+          onRemoveSource={s.removeSource}
+          onImport={(source, object) => setImporting({ source, object })}
         />
       )}
 
-      <ImportTablesDialog source={importing} onClose={() => setImporting(null)} onImported={s.reload} />
-      <DatasetMetaDialog open={!!pendingFile} title="Add dataset" submitLabel="Upload"
-        hint={pendingFile ? `${pendingFile.name} · name it the way you talk about it, and file it in a folder if you like.` : undefined}
-        initial={{ name: pendingFile?.name.replace(/\.[^.]+$/, '') ?? '', folder: '' }}
-        onClose={() => setPendingFile(null)} onSubmit={(m) => s.upload(pendingFile!, m)} />
+      <ImportTablesDialog source={importing?.source ?? null} preselect={importing?.object} onClose={() => setImporting(null)} onImported={s.reload} />
+      <UploadDialog file={pendingFile} onClose={() => setPendingFile(null)} onUpload={s.upload} />
       <DatasetMetaDialog open={!!editing} title="Rename or move dataset" submitLabel="Save" withDescription
         hint="The new name works right away in Ask and SQL. Saved charts and dashboards keep working."
         initial={{ name: editing?.name ?? '', folder: editing?.folder ?? '', description: editing?.description ?? '' }}

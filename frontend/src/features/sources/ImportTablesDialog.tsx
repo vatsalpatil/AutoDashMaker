@@ -10,8 +10,18 @@ import { FolderField } from '@/features/datasets/DatasetMetaDialog';
 
 type Status = 'pending' | 'running' | 'done' | string;
 
+/** Warehouse / BI names are long paths ('catalog.schema.table', 'model/table'): call the dataset after the table. */
+const defaultName = (type: string, name: string) =>
+  (type === 'databricks' ? name.split('.').pop()! : type === 'powerbi' ? name.slice(name.lastIndexOf('/') + 1) : name);
+
 /** Browse the tables of a connected database/API and import the chosen ones as datasets. */
-export function ImportTablesDialog({ source, onClose, onImported }: { source: Source | null; onClose: () => void; onImported: () => void }) {
+export function ImportTablesDialog({ source, preselect, onClose, onImported }: {
+  source: Source | null;
+  /** table already ticked when opened from the explorer */
+  preselect?: string | null;
+  onClose: () => void;
+  onImported: () => void;
+}) {
   const { data, error, loading } = useApi<{ items: { name: string; kind: string }[] }>(source ? `/sources/${source.id}/discover` : null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState('');
@@ -23,7 +33,7 @@ export function ImportTablesDialog({ source, onClose, onImported }: { source: So
   const [chosen, setMode] = useState<'link' | 'copy'>('link');
   const mode = linkable ? chosen : 'copy';
 
-  useEffect(() => { setPicked(new Set()); setFilter(''); setProgress({}); setDbs(null); setOwnNames({}); setFolder(''); }, [source?.id]);
+  useEffect(() => { setPicked(new Set(preselect ? [preselect] : [])); setFilter(''); setProgress({}); setDbs(null); setOwnNames({}); setFolder(''); }, [source?.id, preselect]);
 
   const items = data?.items ?? [];
   const groupOf = (n: string) => (n.includes('.') ? n.split('.')[0] : '');
@@ -46,7 +56,7 @@ export function ImportTablesDialog({ source, onClose, onImported }: { source: So
     for (const name of names) {
       setProgress((p) => ({ ...p, [name]: 'running' }));
       try {
-        await api.post('/datasets/ingest', { source_id: source.id, name, dataset_name: ownNames[name]?.trim() || name, folder: folder.trim() || undefined, mode });
+        await api.post('/datasets/ingest', { source_id: source.id, name, dataset_name: ownNames[name]?.trim() || defaultName(source.type, name), folder: folder.trim() || undefined, mode });
         setProgress((p) => ({ ...p, [name]: 'done' }));
       } catch (e) {
         setProgress((p) => ({ ...p, [name]: (e as Error).message }));

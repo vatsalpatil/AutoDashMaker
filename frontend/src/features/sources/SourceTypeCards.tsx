@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Database, FileUp, Link2, Sheet } from 'lucide-react';
+import { BarChart3, Database, FileUp, Link2, Sheet, Warehouse } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Tile = { id: string; title: string; blurb: string; icon: React.ReactNode; tags?: string[] };
@@ -12,6 +12,8 @@ const TILES: Tile[] = [
   { id: 'gsheets', title: 'Google Sheets', blurb: 'A sheet shared as "anyone with the link"', icon: <Sheet /> },
   { id: 'url', title: 'File from a link', blurb: 'A public URL to a data file', icon: <Link2 /> },
   { id: 'postgres', title: 'Database', blurb: 'Copy tables in, or query them live', icon: <Database />, tags: ['PostgreSQL', 'MySQL'] },
+  { id: 'databricks', title: 'Databricks', blurb: 'Tables from a SQL warehouse', icon: <Warehouse /> },
+  { id: 'powerbi', title: 'Power BI', blurb: 'Tables of a semantic model', icon: <BarChart3 /> },
 ];
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.xlsb,.ods,.parquet,.json,.jsonl';
 
@@ -41,7 +43,7 @@ export function SourceTypeCards({ onPick, onFile }: { onPick: (id: string) => vo
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {TILES.map((t, i) => <TileButton key={t.id} t={t} primary={i === 0} onClick={() => choose(t.id)} />)}
       </div>
       <p className="text-xs text-muted-foreground">
