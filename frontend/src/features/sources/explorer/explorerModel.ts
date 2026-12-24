@@ -6,8 +6,10 @@ export type ExplorerMode = 'source' | 'folder';
 
 export interface ExplorerNode {
   name: string;
-  kind: 'group' | 'source' | 'table' | 'dataset' | 'note';
+  kind: 'group' | 'source' | 'table' | 'dataset' | 'note' | 'more';
   children: string[];
+  /** 'more' rows: the folder they lengthen */
+  parent?: string;
   source?: Source;
   dataset?: Dataset;
   /** table / sheet name inside the source (not imported yet when kind is 'table') */
@@ -104,4 +106,18 @@ export function datasetsUnder(nodes: ExplorerNodes, id: string): Dataset[] {
   const n = nodes[id];
   if (!n) return [];
   return n.dataset ? [n.dataset] : n.children.flatMap((c) => datasetsUnder(nodes, c));
+}
+
+export const TREE_PAGE = 20;
+
+/** The tree as drawn: a long folder shows one batch at a time, ending in a "Show more" row. */
+export function capNodes(nodes: ExplorerNodes, shown: Record<string, number>): ExplorerNodes {
+  const out: ExplorerNodes = { ...nodes };
+  for (const [id, n] of Object.entries(nodes)) {
+    const limit = shown[id] ?? TREE_PAGE;
+    if (n.children.length <= limit) continue;
+    out[`more:${id}`] = { name: `Show more (${n.children.length - limit} left)`, kind: 'more', children: [], parent: id };
+    out[id] = { ...n, children: [...n.children.slice(0, limit), `more:${id}`] };
+  }
+  return out;
 }

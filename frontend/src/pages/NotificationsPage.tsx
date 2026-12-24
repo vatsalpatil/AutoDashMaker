@@ -35,7 +35,7 @@ export default function NotificationsPage() {
       <PageHeader title="Notifications" description={`${countLabel(unread.length, 'unread message')}, grouped by what sent them.`} />
       <ErrorBanner message={marking.error} />
       {unread.length > 0 && <div><Button variant="secondary" label="Mark all read" onClick={() => markRead(unread)} isDisabled={marking.busy} /></div>}
-      <ResourceList items={group(list.data).map(([id, items]) => ({ id, items, fresh: items.filter((n) => !n.read).map((n) => n.id) }))} view="table" renderCard={() => null}
+      <ResourceList items={group(list.data).map(([id, items]) => ({ id, items, fresh: items.filter((n) => !n.read).map((n) => n.id) }))}
         empty={{ title: 'Nothing yet', description: 'Alerts, reports and sync failures appear here.' }}
         columns={[
           { header: 'Latest message', cell: (g) => <span className="font-medium">{g.items[0].message}</span> },

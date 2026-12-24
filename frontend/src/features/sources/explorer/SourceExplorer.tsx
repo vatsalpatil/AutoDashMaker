@@ -53,7 +53,7 @@ export function SourceExplorer({ sources, datasets, list, filter, filterBar, ...
   // selecting a source lists its tables too, even if its folder is closed
   useEffect(() => { if (source && !found[source.id]) rescan(source.id); }, [source, found, rescan]);
 
-  const datasetList = <DatasetsTab datasets={items} view={list.view} refreshing={actions.refreshing} onRefresh={actions.onRefresh} onRemove={actions.onRemove} onEdit={actions.onEdit} />;
+  const datasetList = <DatasetsTab key={`${mode}:${id}`} datasets={items} view={list.view} refreshing={actions.refreshing} onRefresh={actions.onRefresh} onRemove={actions.onRemove} onEdit={actions.onEdit} />;
 
   return (
     <div className="flex flex-col gap-3">
@@ -97,12 +97,12 @@ export function SourceExplorer({ sources, datasets, list, filter, filterBar, ...
           ) : (
             <>
               {node.dataset && <div className="flex flex-wrap gap-2"><DatasetNextSteps dataset={node.dataset} /></div>}
-              {source && <ConnectionsTab sources={[source]} view="grid" health={false} onEdit={actions.onEditSource} onImport={actions.onImport} onRemove={actions.onRemoveSource} />}
+              {source && <ConnectionsTab sources={[source]} view={list.view} onEdit={actions.onEditSource} onImport={actions.onImport} onRemove={actions.onRemoveSource} />}
               {source && found[source.id]?.error && <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">{found[source.id].error}</p>}
-              {id !== ROOT && <FolderContents nodes={nodes} id={id} onOpen={setSelected} />}
+              {id !== ROOT && <FolderContents key={id} view={list.view} nodes={nodes} id={id} onOpen={setSelected} />}
               <div className="flex flex-wrap items-center gap-2">{filterBar}</div>
               {(items.length > 0 || id === ROOT) && datasetList}
-              {id === ROOT && sources.length > 0 && <SourceHealth />}
+              {id === ROOT && sources.length > 0 && <SourceHealth view={list.view} />}
             </>
           )}
         </section>

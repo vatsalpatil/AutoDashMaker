@@ -1,15 +1,20 @@
 import { ChevronRight, Database, Folder, Table2 } from 'lucide-react';
+import { Pager } from '@/components/common/Pager';
+import type { ListViewMode } from '@/hooks/useListView';
+import { usePaged } from '@/hooks/usePaged';
 import type { ExplorerNodes } from './explorerModel';
 
 const ICONS = { group: Folder, source: Database, table: Table2 };
 
 /** Subfolders, connections and not-yet-added tables of a folder, so it can be browsed without the tree (phones). */
-export function FolderContents({ nodes, id, onOpen }: { nodes: ExplorerNodes; id: string; onOpen: (id: string) => void }) {
+export function FolderContents({ nodes, id, view, onOpen }: { nodes: ExplorerNodes; id: string; view: ListViewMode; onOpen: (id: string) => void }) {
   const children = nodes[id].children.filter((c) => nodes[c].kind !== 'dataset' && nodes[c].kind !== 'note');
+  const { rows, pager } = usePaged(children);
   if (!children.length) return null;
   return (
-    <ul className="max-h-60 divide-y overflow-y-auto rounded-xl border bg-card">
-      {children.map((c) => {
+    <div className="flex flex-col gap-2">
+    <ul className={view === 'grid' ? 'grid gap-2 sm:grid-cols-2 xl:grid-cols-3 [&>li]:rounded-xl [&>li]:border [&>li]:bg-card' : 'divide-y rounded-xl border bg-card'}>
+      {rows.map((c) => {
         const n = nodes[c];
         const Icon = ICONS[n.kind as keyof typeof ICONS];
         return (
@@ -24,5 +29,7 @@ export function FolderContents({ nodes, id, onOpen }: { nodes: ExplorerNodes; id
         );
       })}
     </ul>
+    <Pager {...pager} />
+    </div>
   );
 }

@@ -31,7 +31,7 @@ export default function WebhookSettings() {
       <h2 className="font-semibold">Receive data (incoming webhooks)</h2>
       <p className="mb-3 text-sm text-muted-foreground">Another app sends JSON to a secret URL and the rows are added to a dataset with the same name.</p>
       <ErrorBanner message={creating.error ?? removing.error ?? hooks.error} />
-      <ResourceList items={hooks.data ?? []} view="table" renderCard={() => null} empty={{ title: 'No webhooks yet' }}
+      <ResourceList items={hooks.data ?? []} empty={{ title: 'No webhooks yet' }}
         columns={[
           { header: 'Name', cell: (h) => <span className="font-medium">{h.name}</span> },
           { header: 'Key starts', className: 'text-muted-foreground', cell: (h) => `${h.prefix}…` },

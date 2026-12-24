@@ -9,6 +9,7 @@ import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { api } from '@/lib/api';
 import type { QualityRun } from '@/lib/types';
 import { QualityBadge } from '@/pages/QualityBadge';
+import { ResourceList } from '@/components/common/ResourceList';
 
 const FIELDS: FieldDef<QualityRun>[] = [
   { id: 'dataset', label: 'Dataset', type: 'text', get: (r) => r.dataset_name ?? r.dataset_id },
@@ -17,7 +18,6 @@ const FIELDS: FieldDef<QualityRun>[] = [
   { id: 'validity', label: 'Validity', type: 'number', get: (r) => r.validity },
   { id: 'rows', label: 'Rows', type: 'number', get: (r) => r.row_count },
 ];
-const HEADERS = ['Dataset', 'Completeness', 'Uniqueness', 'Validity', 'Duplicate %', 'Freshness', 'Rows', ''];
 
 /** Latest quality scores per dataset; filter by score or size, re-run a check in place. */
 export default function QualityPage() {
@@ -34,8 +34,9 @@ export default function QualityPage() {
     reload();
   });
 
+  const shown = filters.apply(rows ?? []);
+
   if (!rows) return loadError ? <ErrorBanner message={loadError} /> : <Loading />;
-  const shown = filters.apply(rows);
 
   return (
     <div className="flex flex-col gap-4">
@@ -46,30 +47,16 @@ export default function QualityPage() {
       <div className="flex flex-wrap items-center gap-2">{filters.bar}</div>
       {shown.length === 0
         ? <EmptyState title={rows.length ? 'No datasets match the filters' : 'No quality runs yet'} description={rows.length ? undefined : "Quality checks score each dataset for completeness (nulls), uniqueness (duplicates) and validity. Click Check all datasets above (or run one from a dataset's Quality tab)."} />
-        : (
-          <div className="overflow-auto rounded-xl border bg-card shadow-xs">
-            <table className="min-w-full divide-y text-sm">
-              <thead className="bg-muted/50"><tr>{HEADERS.map((h) => <th key={h} className="px-3 py-2 text-left font-semibold">{h}</th>)}</tr></thead>
-              <tbody className="divide-y">
-                {shown.map((r) => (
-                  <tr key={r.dataset_id} className="hover:bg-muted/40">
-                    <td className="px-3 py-2 font-medium">{r.dataset_name ?? `#${r.dataset_id}`}</td>
-                    <td className="px-3 py-2"><QualityBadge value={r.completeness} /></td>
-                    <td className="px-3 py-2"><QualityBadge value={r.uniqueness} /></td>
-                    <td className="px-3 py-2"><QualityBadge value={r.validity} /></td>
-                    <td className="px-3 py-2">{r.duplicate_pct ?? '—'}%</td>
-                    <td className="px-3 py-2">{String(r.freshness ?? '—')}</td>
-                    <td className="px-3 py-2 tabular-nums">{r.row_count?.toLocaleString() ?? '—'}</td>
-                    <td className="px-3 py-2">
-                      <Button variant="ghost" size="sm" label="Run check" icon={<RefreshCw className="size-3.5" />}
-                        onClick={() => check(r.dataset_id)} isDisabled={busy || all.busy} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        : <ResourceList items={shown.map((r) => ({ ...r, id: r.dataset_id }))} empty={{ title: 'No quality runs yet' }} columns={[
+          { header: 'Dataset', cell: (r) => <span className="font-medium">{r.dataset_name ?? `#${r.dataset_id}`}</span> },
+          { header: 'Completeness', cell: (r) => <QualityBadge value={r.completeness} /> },
+          { header: 'Uniqueness', cell: (r) => <QualityBadge value={r.uniqueness} /> },
+          { header: 'Validity', cell: (r) => <QualityBadge value={r.validity} /> },
+          { header: 'Duplicate %', cell: (r) => `${r.duplicate_pct ?? '—'}%` },
+          { header: 'Freshness', cell: (r) => String(r.freshness ?? '—') },
+          { header: 'Rows', className: 'tabular-nums', cell: (r) => r.row_count?.toLocaleString() ?? '—' },
+          { header: 'Actions', align: 'right', cell: (r) => <Button variant="ghost" size="sm" label="Run check" icon={<RefreshCw className="size-3.5" />} onClick={() => check(r.dataset_id)} isDisabled={busy || all.busy} /> },
+        ]} />}
     </div>
   );
 }

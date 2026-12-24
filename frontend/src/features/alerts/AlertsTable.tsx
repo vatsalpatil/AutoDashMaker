@@ -68,8 +68,8 @@ export function AlertsTable({ alerts, datasetName, onChanged, onEdit }: { alerts
     <>
       <ErrorBanner message={error} />
       {message && <p className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">{message}</p>}
-      <ResourceList items={alerts} view="table" columns={columns} renderCard={() => null} empty={{ title: 'No alerts match the filters' }}
-        expanded={(a) => open !== a.id ? null : !runs ? <Loading compact /> : <ResourceList items={runs} view="table" columns={history} renderCard={() => null} empty={{ title: 'No runs yet' }} />} />
+      <ResourceList items={alerts} columns={columns} empty={{ title: 'No alerts match the filters' }}
+        expanded={(a) => open !== a.id ? null : !runs ? <Loading compact /> : <ResourceList items={runs} view="table" columns={history} empty={{ title: 'No runs yet' }} />} />
     </>
   );
 }

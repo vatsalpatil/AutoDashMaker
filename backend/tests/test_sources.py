@@ -122,8 +122,14 @@ def test_powerbi():
     assert api.post("/api/sources/test", json={"name": "x", "type": "powerbi", "config": {}}).json()["ok"] is False
 
 
+def test_health_pages():
+    page = ok(api.get("/api/sources/health?check=false&files=false&limit=1&offset=1"))
+    assert page["total"] == 2 and [s["name"] for s in page["sources"]] == ["lake"]
+
+
 if __name__ == "__main__":
     test_workbook()
     test_databricks()
     test_powerbi()
+    test_health_pages()
     print("sources: OK")

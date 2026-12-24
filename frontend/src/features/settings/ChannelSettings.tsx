@@ -41,7 +41,7 @@ export default function ChannelSettings() {
       <p className="mb-3 text-sm text-muted-foreground">Alerts, reports and sync failures always show under the bell. Add a channel to get them elsewhere too.</p>
       <ErrorBanner message={adding.error ?? acting.error ?? channels.error} />
       {note && <p className="mb-2 text-sm text-primary">{note}</p>}
-      <ResourceList items={channels.data ?? []} view="table" renderCard={() => null} empty={{ title: 'No channels yet' }}
+      <ResourceList items={channels.data ?? []} empty={{ title: 'No channels yet' }}
         columns={[
           { header: 'Channel', cell: (c) => <><span className="font-medium">{c.name}</span>{!c.active && <Badge className="ml-2" variant="neutral" label="off" />}</> },
           { header: 'Sends to', className: 'text-muted-foreground', cell: (c) => c.target },

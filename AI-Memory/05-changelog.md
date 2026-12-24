@@ -472,3 +472,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-24 · core/duck.py, core/security.py, services/names.py, dash_data.py · speed: 27-widget dashboard data 172→10 ms cached, 192→36 ms uncached (local). Block DuckDB retrying `import pandas`, cache the SQL safety verdict, cache the dataset list, batch chart/query lookups.
 2026-12-24 · services/engine_pool.py (new), engine.py, config.py, tests/test_engine_pool.py · workspace engines share one memory budget: at most DUCKDB_MAX_OPEN (4) open, each min(DUCKDB_MEMORY_LIMIT, TOTAL/4); idle ones close and reopen.
 2026-12-24 · Claude · connectors/{databricks,powerbi,tabular,files}, services/workbooks, features/sources/explorer · folder-style Data Sources, Excel multi-sheet, Databricks + Power BI (fake-API tested); refresh survives rename.
+2026-12-24 · Claude · ResourceList, Pager, FieldCard, SourceHealth, explorer, routers/datasources · pages + Table/Grid on list tables; health tests only the shown connections.

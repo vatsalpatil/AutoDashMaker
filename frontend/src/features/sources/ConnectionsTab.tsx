@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { DatabaseZap, Pencil, Plug, Trash2 } from 'lucide-react';
 import { IconButton } from '@/components/common/IconButton';
 import { ResourceList, type ListColumn } from '@/components/common/ResourceList';
-import { SourceHealth } from '@/components/SourceHealth';
 import { Badge, Button, Card } from '@/components/ui/kit';
 import type { ListViewMode } from '@/hooks/useListView';
 import { api } from '@/lib/api';
@@ -12,12 +11,10 @@ import { typeBadge, typeLabel } from './sourceSchemas';
 
 type TestResult = { ok: boolean; detail: string };
 
-/** Saved connections: live health, edit / test / delete. Test results are kept per source until reload. */
-export function ConnectionsTab({ sources, view, health = true, onEdit, onImport, onRemove }: {
+/** Saved connections: edit / test / delete. Test results are kept per source until reload. */
+export function ConnectionsTab({ sources, view, onEdit, onImport, onRemove }: {
   sources: Source[];
   view: ListViewMode;
-  /** show the all-sources health panel above the list */
-  health?: boolean;
   onEdit: (s: Source) => void;
   onImport: (s: Source) => void;
   onRemove: (id: string) => void;
@@ -72,7 +69,6 @@ export function ConnectionsTab({ sources, view, health = true, onEdit, onImport,
 
   return (
     <>
-      {health && <SourceHealth />}
       <ResourceList
         items={sources}
         view={view}

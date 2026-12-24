@@ -65,8 +65,8 @@ export function ReportsTable({ reports, onChanged }: { reports: Report[]; onChan
   return (
     <>
       <ErrorBanner message={error} />
-      <ResourceList items={reports} view="table" columns={columns} renderCard={() => null} empty={{ title: 'No reports yet' }}
-        expanded={(r) => open !== r.id ? null : !runs ? <Loading compact /> : <ResourceList items={runs} view="table" columns={history} renderCard={() => null} empty={{ title: 'No runs yet' }} />} />
+      <ResourceList items={reports} columns={columns} empty={{ title: 'No reports yet' }}
+        expanded={(r) => open !== r.id ? null : !runs ? <Loading compact /> : <ResourceList items={runs} view="table" columns={history} empty={{ title: 'No runs yet' }} />} />
     </>
   );
 }

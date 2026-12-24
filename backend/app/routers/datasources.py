@@ -85,10 +85,13 @@ def _stored_upload(src: dict, datasets: list[dict]) -> str | None:
 
 
 @router.get("/health")
-def sources_health(check: bool = True):
-    """One-glance connectivity view: live-tests every source (in parallel, 10s cap each)
-    and joins it with its datasets' freshness / last refresh error."""
-    sources = store.list("datasources", order="name")
+def sources_health(check: bool = True, files: bool = True, limit: int | None = None, offset: int = 0):
+    """One-glance connectivity view: live-tests the sources (in parallel, 10s cap each) and joins them with their
+    datasets' freshness / last refresh error. `limit`/`offset` test one page only; `files=false` leaves out uploads."""
+    sources = [s for s in store.list("datasources", order="name") if files or s["type"] != "file"]
+    total = len(sources)
+    if limit is not None:
+        sources = sources[max(offset, 0):max(offset, 0) + max(limit, 0)]
     datasets = store.list("datasets", order=None)
 
     def probe(src: dict) -> dict[str, Any]:
@@ -125,7 +128,7 @@ def sources_health(check: bool = True):
             "auto_refresh_datasets": sum(1 for d in dss if d.get("auto_refresh")),
             "last_refresh_error": errors[0] if errors else None,
         })
-    return {"sources": out}
+    return {"sources": out, "total": total}
 
 
 @router.post("/test")

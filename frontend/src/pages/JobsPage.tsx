@@ -31,7 +31,7 @@ export default function JobsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Scheduled jobs" description="Syncs, alerts and reports: when each last ran. Failing ones are listed first." />
-      <ResourceList items={jobs} view="table" renderCard={() => null} empty={{ title: 'Nothing is scheduled', description: 'Turn on auto-refresh for a dataset, or create an alert or report.' }}
+      <ResourceList items={jobs} empty={{ title: 'Nothing is scheduled', description: 'Turn on auto-refresh for a dataset, or create an alert or report.' }}
         columns={[
           { header: 'Type', cell: (j) => j.kind },
           { header: 'Name', cell: (j) => <Link to={j.to} className="font-medium text-primary hover:underline">{j.name}</Link> },
