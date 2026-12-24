@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/kit';
 import { useGridToolbar } from '@/hooks/useGridToolbar';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useMeasure } from '@/hooks/useMeasure';
 import { DownloadMenu } from './DownloadMenu';
 import { cn } from '@/lib/utils';
 import { DataGridColumnsMenu } from './DataGridColumnsMenu';
@@ -55,7 +56,14 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
   const anchor = useRef<string | null>(null);
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
   const colKey = columns.join('\u0001');
-  const columnDefs = useMemo(() => buildColumns(columns, rows, leftAlign, look), [columns, rows, leftAlign, look]);
+  const natural = useMemo(() => buildColumns(columns, rows, leftAlign, look), [columns, rows, leftAlign, look]);
+  // spare width is shared out over the shown columns (in proportion), so a narrow result does not leave half the grid empty
+  const [widthRef, { w }] = useMeasure();
+  const columnDefs = useMemo(() => {
+    const total = natural.reduce((sum, c) => sum + (columnVisibility[c.id!] === false ? 0 : c.size!), 0);
+    const scale = total > 0 && w > total ? (w - 2) / total : 1;   // -2: borders, so no sideways scrollbar appears
+    return scale === 1 ? natural : natural.map((c) => ({ ...c, size: Math.floor(c.size! * scale) }));
+  }, [natural, w, columnVisibility]);
 
   // a different result set starts clean (pins/size/visibility of unknown columns would only confuse)
   useEffect(() => {
@@ -154,14 +162,15 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
             {expandable && <button type="button" aria-label="Full screen" title="View in full screen" onClick={() => setFull(true)} className="rounded p-1 hover:bg-accent hover:text-foreground"><Maximize2 className="size-3.5" /></button>}
           </div>
         )}
-        <div className={cn('min-h-0', fill && 'flex-1')} style={fill ? undefined : { maxHeight }}>
+        <div ref={widthRef} className={cn('min-h-0 w-full', fill && 'flex-1')} style={fill ? undefined : { maxHeight }}>
           <DataGridContainer className={fill ? 'h-full' : undefined}>
             <DataGridScrollArea className={fill ? 'h-full' : undefined} style={fill ? undefined : { maxHeight }}>
               <DataGridTable footerContent={totals && rows.length > 0 ? <DataGridTotals table={table} calc={calc} onCalc={setCalc} /> : undefined} />
             </DataGridScrollArea>
           </DataGridContainer>
         </div>
-        <div className="border-t px-3 py-2"><DataGridPagination sizes={sizes} /></div>
+        {/* one page at any size: the bar would only take height */}
+        {rows.length > PAGE_SIZES[0] && <div className="border-t px-3 py-2"><DataGridPagination sizes={sizes} /></div>}
       </div>
     </ReGrid>
     </div>
