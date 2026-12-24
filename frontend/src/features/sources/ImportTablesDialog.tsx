@@ -15,7 +15,7 @@ const foldersOf = (type: string, name: string) => (type === 'file' ? [] : object
 
 /** Warehouse / BI names are long paths ('catalog.schema.table', 'model/table'): call the dataset after the table. */
 const defaultName = (type: string, name: string) =>
-  (type === 'databricks' ? name.split('.').pop()! : type === 'powerbi' ? name.slice(name.lastIndexOf('/') + 1) : name);
+  type === 's3' ? name.split('/**/')[0].split('/').pop()!.split('.')[0] : (type === 'databricks' ? name.split('.').pop()! : type === 'powerbi' ? name.slice(name.lastIndexOf('/') + 1) : name);
 
 /** Browse the tables of a connected database/API and import the chosen ones as datasets. */
 export function ImportTablesDialog({ source, preselect, onClose, onImported }: {

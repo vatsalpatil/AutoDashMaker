@@ -152,3 +152,4 @@ activity_log.country/region/city come from Cloudflare headers only (no IP-lookup
 - **Timestamps** are stored UTC and sent without a zone: in the UI always parse with `serverDate()`/`timeAgo()` (lib/utils), never `new Date(iso)`.
 - Dashboards generated before 2026-12-23 keep their saved SQL. Sales dashboard: the 7 Overview cards were patched to include December 2025 (PATCH /api/queries); its trend, other tabs and Insights text still stop at November.
 - DuckDB (Python) retries `import pandas` on every parameterised query when pandas is absent; `core/duck.py` sets `sys.modules["pandas"]=None`. Installing pandas makes that line a no-op.
+- Table names from requests go into connector SQL: always `base.quote_ref` (PostgreSQL/SQLite ingest was injectable until 2026-12-24).

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .base import DataConnector, ConnectorError, redact
+from .base import DataConnector, ConnectorError, quote_ref, redact
 from .tls import postgres_ssl, sql_escape
 from ..core.netguard import NetworkBlocked, ensure_public_host
 
@@ -67,7 +67,7 @@ class PostgresConnector(DataConnector):
         if not table:
             schema, table = "public", schema
         analytics_con.execute(
-            f"CREATE OR REPLACE TABLE {target_table} AS SELECT * FROM {alias}.{schema}.{table}"
+            f"CREATE OR REPLACE TABLE {target_table} AS SELECT * FROM {alias}.{quote_ref(schema, table)}"
         )
         info = analytics_con.execute(f"PRAGMA table_info('{target_table}')").fetchall()
         count = analytics_con.execute(f"SELECT COUNT(*) FROM {target_table}").fetchone()[0]

@@ -2,6 +2,9 @@
 
 Authoritative per-feature checklist vs spec: `../PROGRESS.md` (✅/🔶/⬜ with § refs). Summary below.
 
+## Connectivity phase 1 (2026-12-24)
+S3-compatible storage, Razorpay/Stripe/HubSpot/GitHub/WooCommerce, searchable Add-data picker, SQL-injection fix. New connectors met only FAKE APIs, never a real account. Next: `docs/connectivity/IMPLEMENTATION_ROADMAP.md` (run history, schema-change report, REST streaming, incremental sync).
+
 ## Data Sources explorer + new sources (2026-12-24)
 Folder-style explorer; Excel sheet picker; Databricks and Power BI connectors (copy only, no live link). Databricks and Power BI are tested against FAKE APIs only (`tests/test_sources.py`), never a real service. Not done: `.pbix` files, Snowflake/BigQuery. Checked locally in the browser, not yet on the live site.
 

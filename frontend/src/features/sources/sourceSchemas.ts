@@ -1,4 +1,5 @@
 import type { Source } from '@/lib/types';
+import { APP_SCHEMAS } from './appSchemas';
 
 /**
  * Declarative description of every connection type. The add/edit dialog renders a form from this, so a new
@@ -72,6 +73,7 @@ const database = (id: string, label: string, port: string, badge: BadgeKind): So
 });
 
 export const SOURCE_SCHEMAS: SourceSchema[] = [
+  ...APP_SCHEMAS,
   database('postgres', 'PostgreSQL', '5432', 'blue'),
   database('mysql', 'MySQL', '3306', 'warning'),
   {
@@ -100,6 +102,20 @@ export const SOURCE_SCHEMAS: SourceSchema[] = [
     hint: 'Register an app in Microsoft Entra, allow service principals to use Power BI APIs, and add it to the workspace as Member. Up to 100,000 rows per table.',
     toConfig: (v) => ({ workspace_id: v.workspace_id || undefined, tenant_id: v.tenant_id || undefined, client_id: v.client_id || undefined,
       client_secret: v.client_secret || undefined, access_token: v.access_token || undefined }),
+  },
+  {
+    id: 's3', label: 'Cloud storage', badge: 'blue', grid: true,
+    fields: [
+      nameField,
+      { key: 'url', label: 'Bucket and folder', placeholder: 's3://my-bucket/exports' },
+      { key: 'access_key', label: 'Access key ID (blank = public bucket)' },
+      { key: 'secret_key', label: 'Secret access key', kind: 'password' },
+      { key: 'endpoint', label: 'Endpoint (blank = Amazon S3)', placeholder: 'https://<account>.r2.cloudflarestorage.com' },
+      { key: 'region', label: 'Region (blank = automatic)', placeholder: 'ap-south-1' },
+    ],
+    hint: 'Amazon S3, Cloudflare R2, Google Cloud Storage (HMAC key, endpoint https://storage.googleapis.com), MinIO, Backblaze B2, Wasabi, DigitalOcean Spaces. Use a read-only key. For Amazon S3 enter the bucket\'s region (blank means us-east-1). Files are copied into Dashtor.',
+    toConfig: (v) => ({ url: v.url, access_key: v.access_key || undefined, secret_key: v.secret_key || undefined,
+      endpoint: v.endpoint || undefined, region: v.region || undefined }),
   },
   {
     id: 'sqlite', label: 'SQLite', badge: 'green',

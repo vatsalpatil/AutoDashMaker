@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .base import DataConnector, ConnectorError, redact
+from .base import DataConnector, ConnectorError, quote_ref, redact
 from ..core.netguard import NetworkBlocked, confine_path
 
 
@@ -46,7 +46,7 @@ class SQLiteConnector(DataConnector):
     def ingest(self, name: str, target_table: str, analytics_con) -> dict[str, Any]:
         alias = self._attach(analytics_con)
         analytics_con.execute(
-            f"CREATE OR REPLACE TABLE {target_table} AS SELECT * FROM {alias}.{name}"
+            f"CREATE OR REPLACE TABLE {target_table} AS SELECT * FROM {alias}.{quote_ref(name)}"
         )
         info = analytics_con.execute(f"PRAGMA table_info('{target_table}')").fetchall()
         count = analytics_con.execute(f"SELECT COUNT(*) FROM {target_table}").fetchone()[0]

@@ -28,7 +28,7 @@ export function OverviewPage({ go }: { go: Go }) {
       <H2>Where to go next</H2>
       <Cards go={go} cards={[
         { icon: Rocket, title: 'Quickstart', text: 'From a CSV to a shared dashboard in about five minutes.', to: 'quickstart' },
-        { icon: Database, title: 'Connect data', text: 'Files, Postgres, MySQL, SQLite, Databricks, Power BI, REST, GraphQL, Google Sheets, URLs.', to: 'sources' },
+        { icon: Database, title: 'Connect data', text: 'Files, Postgres, MySQL, SQLite, Databricks, Power BI, S3 / R2 cloud storage, Razorpay, Stripe, HubSpot, GitHub, WooCommerce, REST, GraphQL, Google Sheets, URLs.', to: 'sources' },
         { icon: Sparkles, title: 'Ask in plain English', text: 'How Ask turns a question into SQL, a chart and a summary.', to: 'ask' },
         { icon: BarChart3, title: 'Charts', text: '30+ chart types, encodings, styling and templates.', to: 'charts' },
         { icon: LayoutDashboard, title: 'Dashboards', text: 'Layout, pages, filters, parameters, AI editing.', to: 'dashboards' },

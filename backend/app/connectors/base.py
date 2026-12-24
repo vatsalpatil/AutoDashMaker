@@ -15,6 +15,11 @@ def redact(text: str) -> str:
     return _URL_PASSWORD.sub(r"\1***\2", _SECRET_PAIR.sub(r"\1***", text))
 
 
+def quote_ref(*parts: str) -> str:
+    """`a"."b` quoted for DuckDB: table names come from the request and must never be read as SQL."""
+    return ".".join('"' + p.replace('"', '""') + '"' for p in parts)
+
+
 class ConnectorError(Exception):
     def __init__(self, message: object = "", *args: object):
         text = str(message).split("\nFor more information check:")[0]   # httpx appends a docs link to every status error
@@ -43,7 +48,7 @@ class DataConnector(ABC):
     def link(self, name: str, view_name: str, con, alias: str) -> None:
         """Create VIEW `view_name` over remote table `name` (no rows are copied)."""
         self.attach(con, alias)
-        ref = ".".join('"' + part.replace('"', '""') + '"' for part in name.split("."))
+        ref = quote_ref(*name.split("."))
         con.execute(f"CREATE OR REPLACE VIEW {view_name} AS SELECT * FROM {alias}.{ref}")
 
     def count_rows(self, con, alias: str, view_name: str, name: str) -> int:
@@ -69,6 +74,7 @@ def http_retry(call, attempts: int = 3, base_delay: float = 1.0):
 
     for i in range(attempts):
         last = i == attempts - 1
+        resp = None
         try:
             resp = call()
         except httpx.TransportError:
@@ -77,4 +83,9 @@ def http_retry(call, attempts: int = 3, base_delay: float = 1.0):
         else:
             if resp.status_code not in (429, 500, 502, 503, 504) or last:
                 return resp
-        time.sleep(base_delay * 2 ** i)
+        wait = base_delay * 2 ** i
+        if resp is not None:
+            after = resp.headers.get("retry-after", "")
+            if after.isdigit():
+                wait = max(wait, min(int(after), 30))
+        time.sleep(wait)

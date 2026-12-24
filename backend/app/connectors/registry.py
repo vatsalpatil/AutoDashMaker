@@ -1,3 +1,7 @@
+from functools import partial
+
+from .app_specs import APPS
+from .apps import AppConnector
 from .base import DataConnector
 from .databricks import DatabricksConnector
 from .files import FileConnector
@@ -5,6 +9,7 @@ from .postgres import PostgresConnector
 from .powerbi import PowerBIConnector
 from .rest import GraphQLConnector, RestConnector
 from .mysql import MySQLConnector
+from .object_store import ObjectStoreConnector
 from .sqlite import SQLiteConnector
 from .stream import WebSocketConnector
 from .web import UrlConnector
@@ -14,6 +19,7 @@ CONNECTOR_TYPES = {
     "postgres": PostgresConnector,
     "mysql": MySQLConnector,
     "sqlite": SQLiteConnector,
+    "s3": ObjectStoreConnector,
     "databricks": DatabricksConnector,
     "powerbi": PowerBIConnector,
     "rest": RestConnector,
@@ -21,6 +27,7 @@ CONNECTOR_TYPES = {
     "url": UrlConnector,
     "gsheets": UrlConnector,   # same downloader; auto-detects the sheet link
     "websocket": WebSocketConnector,
+    **{app: partial(AppConnector, app) for app in APPS},   # razorpay, stripe, hubspot…
 }
 
 

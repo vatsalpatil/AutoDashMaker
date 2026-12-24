@@ -16,6 +16,9 @@ def object_path(source_type: str, name: str) -> list[str]:
     """Folders a table sits in, then its own name ('catalog.schema.table' -> 3 parts)."""
     if source_type in ("postgres", "mysql", "databricks"):
         return name.split(".")
+    if source_type == "s3":   # 'exports/2026/orders.csv' -> exports, 2026, orders; a folder table is named after its folder
+        parts = name.split("/**/")[0].split("/")
+        return parts if "/**/" in name else [*parts[:-1], parts[-1].split(".")[0]]
     if source_type == "powerbi" and "/" in name:
         return name.rsplit("/", 1)
     return [name]

@@ -33,6 +33,10 @@ const CATEGORIES: [string, string[]][] = [
 /** Folders a table sits in, then its own name: 'catalog.schema.table' → [catalog, schema, table]. */
 export function objectPath(type: string, name: string): string[] {
   if (['postgres', 'mysql', 'databricks'].includes(type)) return name.split('.');
+  if (type === 's3') {   // 'exports/2026/orders.csv' nests by folder; a folder table 'sales/**/*.csv' sits where its folder is
+    const parts = name.split('/**/')[0].split('/');
+    return name.includes('/**/') ? [...parts.slice(0, -1), `${parts[parts.length - 1]} (all files)`] : parts;
+  }
   const cut = type === 'powerbi' ? name.lastIndexOf('/') : -1;
   return cut < 0 ? [name] : [name.slice(0, cut), name.slice(cut + 1)];
 }

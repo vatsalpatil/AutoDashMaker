@@ -37,7 +37,9 @@ DATA_TOOLS = [
     ("connect_source", "Connect a data source: tests it first, saves it only if it works, returns its tables. "
      "type database (config {url}) | postgres | mysql (host, port, database, user, password, ssl_mode) | databricks "
      "(host, warehouse_id, token, catalog) | powerbi (tenant_id, client_id, client_secret, workspace_id) | rest "
-     "(url, method, headers) | graphql (url, query) | url | gsheets (url) | sqlite (path).",
+     "(url, method, headers) | graphql (url, query) | url | gsheets (url) | sqlite (path) | s3 (url s3://bucket/folder, "
+     "access_key, secret_key, endpoint, region) | razorpay (key_id, key_secret) | stripe (api_key) | hubspot (token) | "
+     "github (token, repo) | woocommerce (store_url, consumer_key, consumer_secret).",
      S({"name": STR, "type": STR, "config": OBJ}, ("name", "type", "config")), _connect, False),
     ("list_source_tables", "List the tables a saved source offers.", S({"source_id": STR}, ("source_id",)),
      lambda api, a: api.get(f"/api/sources/{a['source_id']}/discover"), True),
