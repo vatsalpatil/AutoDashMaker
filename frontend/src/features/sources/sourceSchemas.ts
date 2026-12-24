@@ -50,7 +50,7 @@ const database = (id: string, label: string, port: string, badge: BadgeKind): So
   hint: id === 'mysql' ? 'Database(s): one name, several separated by commas, or * for every database on the server. With several, tables are listed as database.table.' : undefined,
   fields: [
     nameField,
-    { key: 'connection_url', label: 'Connection string (paste it and skip the fields below)', kind: 'password',
+    { key: 'connection_url', label: 'Connection string (or fill below)', kind: 'password',
       placeholder: id === 'mysql' ? 'mysql://user:password@host:3306/database' : 'postgresql://user:password@host:5432/database' },
     { key: 'host', label: 'Host', default: 'localhost' },
     { key: 'port', label: 'Port', default: port },

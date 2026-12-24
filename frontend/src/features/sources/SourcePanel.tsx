@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeft, Info, X } from 'lucide-react';
 import { Button, Card, Collapsible, TextArea, TextInput } from '@/components/ui/kit';
 import { SelectField as Select } from '@/components/common/SelectField';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
@@ -10,6 +10,8 @@ import { FileField } from './FileField';
 import { SourceTypeCards } from './SourceTypeCards';
 import { SOURCE_SCHEMAS, buildPayload, defaultValues, familyOf, schemaOf, valuesFromSource, type Field } from './sourceSchemas';
 import { FamilySwitch } from './FamilySwitch';
+import { FormRows } from './FormRows';
+import { CATALOG } from './sourceCatalog';
 
 type Values = Record<string, Record<string, string>>;
 
@@ -90,39 +92,46 @@ export function SourcePanel({ open, editing, onClose, onSaved, onFile }: {
   };
 
   if (!open) return null;
+  const icon = picked ? CATALOG.find((c) => c.id === type || family?.members.some((m) => m.id === c.id))?.icon : null;
   const heading = editing ? `Edit ${editing.name}` : picked ? `Connect ${family ? `a ${family.title}` : schema.label}` : 'Add data';
   return (
     <Card padding={0}>
-      <div ref={top} className="flex flex-col gap-4 p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">{heading}</h2>
+      <div ref={top} className={cn('flex flex-col gap-3 p-4', picked && 'mx-auto w-full max-w-3xl')}>
+        <div className="flex items-center gap-2.5">
+          {picked && !editing && (
+            <button type="button" aria-label="Choose a different source type" title="Back to all sources" onClick={() => setPicked(false)} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"><ArrowLeft className="size-4" /></button>
+          )}
+          {icon && <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary [&>svg]:size-4">{icon}</span>}
+          <h2 className="flex-1 text-base font-semibold">{heading}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="size-4" /></button>
         </div>
 
         {!picked ? <SourceTypeCards onPick={(id) => { setType(id); setPicked(true); }} onFile={onFile && ((f) => { onClose(); onFile(f); })} /> : <>
-        {!editing && <button type="button" onClick={() => setPicked(false)} className="w-fit text-xs font-medium text-primary hover:underline">← Choose a different source type</button>}
         {family && <FamilySwitch family={family} value={type} onChange={switchTo} disabled={Boolean(editing)} />}
-        {schema.note && <p className="rounded-md border border-primary/30 bg-primary/10 p-3 text-sm text-primary">{schema.note}</p>}
-        <div className={cn(schema.grid ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-3')}>{schema.fields.filter((f) => !f.advanced).map(renderField)}</div>
+        {schema.note && <p className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary">{schema.note}</p>}
+        {connectable && <FormRows>{schema.fields.filter((f) => !f.advanced).map(renderField)}</FormRows>}
         {schema.fields.some((f) => f.advanced) && (
-          <Collapsible key={`${type}-${editing?.id ?? 'new'}`} trigger="SSL / TLS (certificates for cloud databases)" defaultOpen={Boolean(editing?.config?.ssl_mode || editing?.config?.ssl_ca)}>
-            <div className="grid grid-cols-2 gap-3">{schema.fields.filter((f) => f.advanced).map(renderField)}</div>
+          <Collapsible key={`${type}-${editing?.id ?? 'new'}`} trigger="Advanced (SSL, paging and other options)" defaultOpen={Boolean(editing?.config?.ssl_mode || editing?.config?.ssl_ca)}>
+            <FormRows>{schema.fields.filter((f) => f.advanced).map(renderField)}</FormRows>
           </Collapsible>
         )}
-        {schema.hint && <p className="text-xs text-muted-foreground">{schema.hint}</p>}
-        {editing && schema.fields.some((f) => f.kind === 'password') && (
-          <p className="-mt-2 text-xs text-muted-foreground">Leave password blank to keep stored password.</p>
+        {(schema.hint || (editing && schema.fields.some((f) => f.kind === 'password'))) && (
+          <p className="flex gap-2 text-xs text-muted-foreground">
+            <Info className="mt-px size-3.5 shrink-0" />
+            <span>{schema.hint} {editing && schema.fields.some((f) => f.kind === 'password') && 'Leave password blank to keep the stored one.'}</span>
+          </p>
         )}
 
         {(test || saveState.error || testState.error) && (
-          <p className={cn('rounded-md p-2 text-sm', test?.ok ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive')}>
+          <p className={cn('rounded-md px-3 py-1.5 text-xs', test?.ok ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive')}>
             {test?.text ?? saveState.error ?? testState.error}
           </p>
         )}
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="ghost" label="Cancel" onClick={onClose} />
+        <div className="flex items-center gap-2 border-t pt-3">
           {connectable && <Button variant="secondary" label={testState.busy ? 'Testing…' : 'Test connection'} onClick={() => runTest()} isDisabled={testState.busy} />}
+          <span className="flex-1" />
+          <Button variant="ghost" label="Cancel" onClick={onClose} />
           {connectable && <Button variant="primary" label={editing ? 'Save changes' : 'Create'} onClick={() => save()} isDisabled={saveState.busy} />}
         </div>
         </>}

@@ -478,3 +478,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-24 · Claude · source_config, bulk_import, mcp/data_tools, features/sources · connect by connection string or your own AI; bulk import into folders; rename folders.
 2026-12-24 · Claude Code · connectors/{s3_api,object_store,apps,app_specs,postgres,sqlite}, features/sources, docs/connectivity · cloud storage + 5 apps + searchable picker; fixed table-name SQL injection; orjson ingest.
 2026-12-24 · Claude Code · features/sources/{SourceTable,SourceTypeCards} · Add-data picker is a compact table instead of cards.
+2026-12-24 · Claude Code · features/sources/{SourcePanel,FormRows,FamilySwitch} · connection form is a compact label/value table.

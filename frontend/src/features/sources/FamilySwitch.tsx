@@ -7,13 +7,13 @@ export function FamilySwitch({ family, value, onChange, disabled }: {
 }) {
   const active = family.members.find((m) => m.id === value);
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">{family.switchLabel}</span>
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span className="text-xs font-medium text-muted-foreground">{family.switchLabel}</span>
       <div role="radiogroup" aria-label={family.switchLabel} className="inline-flex w-fit rounded-lg border bg-muted/40 p-0.5">
         {family.members.map((m) => (
           <button key={m.id} type="button" role="radio" aria-checked={m.id === value} disabled={disabled && m.id !== value}
             onClick={() => onChange(m.id)}
-            className={cn('rounded-md px-3 py-1 text-sm transition-colors disabled:opacity-40',
+            className={cn('rounded-md px-2.5 py-0.5 text-xs transition-colors disabled:opacity-40',
               m.id === value ? 'bg-card font-medium shadow-xs' : 'text-muted-foreground hover:text-foreground')}>
             {m.label}
           </button>
