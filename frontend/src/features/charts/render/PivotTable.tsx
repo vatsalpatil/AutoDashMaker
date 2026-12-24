@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
 import { SelectField } from '@/components/common/SelectField';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -7,7 +7,10 @@ import { AVERAGED, CALCS, pivot } from '../chartData';
 import { formatValue, opt, toNumber, type Opts } from '../format';
 import { parseRules, ruleStyle } from '../tableStyle';
 import { RATE } from './pivotShape';
-import { badWhenUp, columnBands, strength } from '@/lib/tableSemantics';
+import { badWhenUp, columnBands, meaningOf, strength, type ArrowStyle, type ChangeOn } from '@/lib/tableSemantics';
+import { parsePaint } from '@/lib/tablePaint';
+import { ColourMenu, useTablePaint } from '@/components/common/ColourMenu';
+import { SmartValue } from '@/components/common/SmartCell';
 
 
 const SIZE = { xs: 'text-xs', sm: 'text-sm', md: 'text-base' } as const;
@@ -26,22 +29,41 @@ export function PivotTable({ spec, result, o }: { spec: ChartSpec; result: Query
   const p = pivot(result, { ...spec, encoding: { ...spec.encoding, y: metric } }, { ...o, pivotAgg: agg });
   const rules = parseRules(o.cellRules);   // colour rules win over every automatic shade
   const pad = opt.str(o.tableDensity, 'compact') === 'comfortable' ? 'px-3 py-2.5' : 'px-3 py-1.5';
-  // values on both sides of zero (differences, changes) are only readable two-way, so that starts shaded
   const twoWay = p.min < 0 && p.max > 0;
+  // positive / negative values (differences, changes) get the arrow + colour options; the rest the magnitude shade
+  const signedMeasure = twoWay || ['change', 'gap'].includes(meaningOf(metric, [p.min]));
   const [heatPick, setHeat] = useState<boolean | null>(null);
-  const heat = heatPick ?? (o.pivotHeatmap === true || twoWay);
+  const heat = heatPick ?? o.pivotHeatmap === true;
   const largest = Math.max(Math.abs(p.min), Math.abs(p.max));
-  const bands = o.pivotBands === false || twoWay ? {} : columnBands(p.colKeys.map(String));
+  const bands = o.pivotBands === false || signedMeasure ? {} : columnBands(p.colKeys.map(String));
   const bandColor = (c: string) => (c in bands ? `var(--chart-${(bands[c] % 8) + 1})` : undefined);
   const mix = (color: string, pct: number) => ({ background: `color-mix(in oklab, ${color} ${Math.round(pct)}%, transparent)` });
   const shade = (c: string, v: number | null) => {
-    if (v === null) return undefined;
+    if (v === null || signedMeasure) return undefined;
     const t = strength(v, largest);
     const band = bandColor(c);
     if (band) return t ? mix(band, 7 + t * (heat ? 45 : 14)) : undefined;
-    if (!heat || !t) return undefined;
-    if (!twoWay) return mix('var(--primary)', 8 + strength(v - p.min, p.max - p.min) * 55);
-    return mix((v > 0) !== badWhenUp(metric) ? 'var(--success)' : 'var(--destructive)', 8 + Math.sqrt(t) * 45);
+    return heat && t ? mix('var(--primary)', 8 + strength(v - p.min, p.max - p.min) * 55) : undefined;
+  };
+  // the same Colour menu as other tables, over the cross-tab (one record per pivot row)
+  const label = spec.encoding.x || 'Rows';
+  const keys = p.colKeys.map(String);
+  const records = useMemo(() => p.rowKeys.map((r) => ({ [label]: r, ...Object.fromEntries(p.colKeys.map((c) => [String(c), p.cell(r, c)])) })), [p, label]);
+  const badUp = badWhenUp(metric);
+  const changeOn = !o.tableChangeOn || o.tableChangeOn === 'auto' ? 'cell' : o.tableChangeOn;
+  const { paint, paintOf, signed, setPaint } = useTablePaint([label, ...keys], records,
+    parsePaint(o.tableColumnColors, o.tableRowColorBy, changeOn, o.tableArrow),
+    signedMeasure ? Object.fromEntries(keys.map((c) => [c, badUp])) : undefined);
+  const painted = (c: string, v: unknown, record: Record<string, unknown>) => {
+    const background = paintOf(c, v, record);
+    return background ? { background } : undefined;
+  };
+  const show = (c: string, v: number | null) => {
+    if (v === null) return '';
+    if (!(c in signed) && !signedMeasure) return formatValue(v, o);
+    // the column name only tells SmartValue which direction is bad
+    return <SmartValue meaning="change" column={badUp ? 'cost' : 'value'} value={v} format={(x) => formatValue(x, o)}
+      changeOn={paint.changeOn as ChangeOn} arrow={paint.arrow as ArrowStyle} />;
   };
   const rowLabel = spec.encoding.x || 'Rows';
   // viewer-side search over row labels and click-to-sort on any header ('' = row label, '__total' = Total column)
@@ -75,9 +97,14 @@ export function PivotTable({ spec, result, o }: { spec: ChartSpec; result: Query
       <div className="w-44"><SelectField label="Calculation" value={String(agg)} onChange={(e) => setCalc(e.target.value)}>
         {CALCS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </SelectField></div>
-      <label className="ml-auto flex h-9 cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <input type="checkbox" checked={heat} onChange={(e) => setHeat(e.target.checked)} className="accent-primary" /> Heatmap
-      </label>
+      <div className="ml-auto flex h-9 items-center gap-2">
+        {!signedMeasure && (
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <input type="checkbox" checked={heat} onChange={(e) => setHeat(e.target.checked)} className="accent-primary" /> Heatmap
+          </label>
+        )}
+        <ColourMenu columns={[label, ...keys]} paint={paint} onChange={setPaint} />
+      </div>
       <div className="relative w-52">
         <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Filter ${rowLabel}…`} aria-label="Filter rows"
@@ -96,19 +123,19 @@ export function PivotTable({ spec, result, o }: { spec: ChartSpec; result: Query
         <TableBody>
           {rows.map((r, i) => (
             <TableRow key={r} className={o.tableStriped === true && i % 2 ? 'bg-muted/40' : ''}>
-              <TableCell className={`${pad} font-medium`}>{r || '(blank)'}</TableCell>
+              <TableCell className={`${pad} font-medium`} style={painted(label, r, records[p.rowKeys.indexOf(r)])}>{r || '(blank)'}</TableCell>
               {p.colKeys.map((c) => {
                 const v = p.cell(r, c);
-                return <TableCell key={c} className={`${pad} text-right tabular-nums ${v === 0 ? 'text-muted-foreground/50' : ''}`} style={ruleStyle(rules, metric, v, o.ruleFill === 'fill') ?? shade(String(c), v)}>{v === null ? '' : formatValue(v, o)}</TableCell>;
+                return <TableCell key={c} className={`${pad} text-right tabular-nums ${v === 0 ? 'text-muted-foreground/50' : ''}`} style={ruleStyle(rules, metric, v, o.ruleFill === 'fill') ?? painted(String(c), v, records[p.rowKeys.indexOf(r)]) ?? shade(String(c), v)}>{show(String(c), v)}</TableCell>;
               })}
-              {o.pivotRowTotals !== false && <TableCell className={`${pad} text-right font-semibold tabular-nums`}>{formatValue(p.rowTotal(r), o)}</TableCell>}
+              {o.pivotRowTotals !== false && <TableCell className={`${pad} text-right font-semibold tabular-nums`}>{show('__total', p.rowTotal(r))}</TableCell>}
             </TableRow>
           ))}
           {o.pivotColTotals !== false && (
             <TableRow className="bg-muted/60 font-semibold">
               <TableCell className={pad}>Total</TableCell>
-              {p.colKeys.map((c) => <TableCell key={c} className={`${pad} text-right tabular-nums`}>{formatValue(p.colTotal(c), o)}</TableCell>)}
-              {o.pivotRowTotals !== false && <TableCell className={`${pad} text-right tabular-nums`}>{formatValue(p.grand, o)}</TableCell>}
+              {p.colKeys.map((c) => <TableCell key={c} className={`${pad} text-right tabular-nums`}>{show(String(c), p.colTotal(c))}</TableCell>)}
+              {o.pivotRowTotals !== false && <TableCell className={`${pad} text-right tabular-nums`}>{show('__total', p.grand)}</TableCell>}
             </TableRow>
           )}
         </TableBody>

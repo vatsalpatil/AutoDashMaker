@@ -7,14 +7,18 @@ import { badWhenUp, meaningOf } from '@/lib/tableSemantics';
 import { cn } from '@/lib/utils';
 
 /** The viewer's colouring of one table: starts from the chart's options, remembered for tables with the same columns. */
-export function useTablePaint(columns: string[], rows: Record<string, unknown>[], preset?: Paint) {
+export function useTablePaint(columns: string[], rows: Record<string, unknown>[], preset?: Paint,
+  alsoSigned?: Record<string, boolean>) {   // columns a caller knows are positive / negative (a pivot of differences)
   const [saved, setSaved] = useLocalStorage<Record<string, Paint>>('table.paint', {});
   const key = columns.join('|');
   const paint = saved[key] ?? preset ?? parsePaint('', '');
   // positive / negative columns: the ones named as a change or difference, plus any the viewer marked so
-  const signed = useMemo(() => Object.fromEntries(columns
-    .filter((c) => paint.columns[c] === 'sign' || ['change', 'gap'].includes(meaningOf(c, rows.slice(0, 200).map((r) => r[c]))))
-    .map((c) => [c, badWhenUp(c)])), [paint, columns, rows]);
+  const signed: Record<string, boolean> = useMemo(() => ({
+    ...Object.fromEntries(columns
+      .filter((c) => paint.columns[c] === 'sign' || ['change', 'gap'].includes(meaningOf(c, rows.slice(0, 200).map((r) => r[c]))))
+      .map((c) => [c, badWhenUp(c)])),
+    ...alsoSigned,
+  }), [paint, columns, rows, alsoSigned]);
   const paintOf = useMemo(() => painter(paint, columns, rows, signed), [paint, columns, rows, signed]);
   const setPaint = (next: Paint) => setSaved({ ...saved, [key]: next });
   return { paint, paintOf, signed, setPaint };

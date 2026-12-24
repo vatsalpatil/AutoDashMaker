@@ -82,7 +82,7 @@ function ChartViewBase({ spec, result, height = 320, options, onPick, plain = fa
     const rules = parseRules(o.cellRules);
     return {
       labels: parseLabels(o.columnLabels), fill: o.ruleFill === 'fill', bars: o.dataBars === true, wrap: o.wrapText === true,
-      smart: o.tableSmart !== false, groupBy: parseList(o.tableGroupBy), paint: parsePaint(o.tableColumnColors, o.tableRowColorBy, o.tableChangeOn, o.tableArrow),
+      smart: o.tableSmart !== false, groupBy: parseList(o.tableGroupBy), paint: parsePaint(o.tableColumnColors, o.tableRowColorBy, o.tableChangeOn === 'auto' ? 'text' : o.tableChangeOn, o.tableArrow),
       color: rules.length ? (c: string, v: unknown) => ruleColor(rules, c, v) : undefined,
       format: (o.numberFormat && o.numberFormat !== 'auto') || o.prefix || o.suffix || (o.decimals !== undefined && o.decimals !== '') ? (v: unknown) => formatValue(v, o) : undefined,
     };

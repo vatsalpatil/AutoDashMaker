@@ -488,3 +488,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-25 · Claude Code · render/PivotTable, lib/tableSemantics · pivot column colour bands and two-way heatmap with a viewer toggle.
 2026-12-25 · Claude Code · lib/tablePaint, common/ColourMenu, DataGrid, GroupedTable · colour columns, rows and values in every result table.
 2026-12-25 · Claude Code · tables · no value bars on +/- columns; arrow styles; colour on number or cell; growth totals are no longer summed.
+2026-12-25 · Claude Code · render/PivotTable, common/ColourMenu · pivots have the same Colour menu, arrows and number/cell colouring.
