@@ -9,7 +9,6 @@ from typing import Any, BinaryIO
 from ..connectors.base import ConnectorError
 from ..connectors.files import FileConnector
 from ..core import tenant
-from ..core.store import store
 from . import dataset_meta, quota
 from .ingest import ingest_source
 
@@ -32,15 +31,6 @@ def sheet_names(filename: str, stream: BinaryIO) -> list[str]:
         return FileConnector({"path": str(path)}).sheets()
 
 
-def _unique(wanted: str) -> str:
-    taken = {d["name"].lower() for d in store.list("datasets", order=None)}
-    name, n = wanted[:dataset_meta.MAX_NAME], 1
-    while name.lower() in taken:
-        n += 1
-        name = f"{wanted[:dataset_meta.MAX_NAME - 4]}_{n}"
-    return name
-
-
 def import_sheets(src: dict, base: str, sheets: list[str], folder: str | None) -> dict[str, Any]:
     """One dataset per chosen sheet. Returns the first one plus `datasets` and per-sheet `errors`;
     raises only when nothing could be imported."""
@@ -54,7 +44,7 @@ def import_sheets(src: dict, base: str, sheets: list[str], folder: str | None) -
     for sheet in sheets:
         wanted = base if len(sheets) == 1 else f"{base}_{re.sub(r'[^0-9A-Za-z]+', '_', sheet).strip('_') or 'sheet'}"
         try:
-            ds = ingest_source(src, _unique(wanted), discover_name=sheet)
+            ds = ingest_source(src, dataset_meta.unique_name(wanted), discover_name=sheet)
         except ConnectorError as e:   # e.g. an empty sheet: the others still import
             errors.append(f"{sheet}: {e}")
             continue

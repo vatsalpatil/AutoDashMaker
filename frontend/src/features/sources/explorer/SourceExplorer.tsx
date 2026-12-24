@@ -13,6 +13,7 @@ import { DatasetsTab } from '../DatasetsTab';
 import { typeLabel } from '../sourceSchemas';
 import { DatasetNextSteps } from '@/features/datasets/DatasetNextSteps';
 import { FolderContents } from './FolderContents';
+import { RenameFolder } from './RenameFolder';
 import { ExplorerTree } from './ExplorerTree';
 import { ROOT, buildNodes, datasetsUnder, type ExplorerMode } from './explorerModel';
 import { useDiscovery } from './useDiscovery';
@@ -24,6 +25,8 @@ export interface ExplorerActions {
   onEdit: (d: Dataset) => void;
   onEditSource: (s: Source) => void;
   onRemoveSource: (id: string) => void;
+  /** datasets changed here (a folder was renamed) */
+  onChanged: () => void;
   /** open the import dialog, optionally with one table already ticked */
   onImport: (s: Source, object?: string) => void;
 }
@@ -82,6 +85,14 @@ export function SourceExplorer({ sources, datasets, list, filter, filterBar, ...
               <span className="lg:hidden"><Button variant="ghost" label="Folders" icon={<ArrowLeft className="size-4" />} onClick={() => setSelected(ROOT)} /></span>
               <h2 className="min-w-0 truncate text-base font-semibold">{node.name}</h2>
               {node.source && <Badge label={typeLabel(node.source.type)} />}
+              {mode === 'folder' && node.kind === 'group' && <span className="ml-auto">
+                <RenameFolder key={id} path={id.slice(ROOT.length + 1)} onDone={(to) => {
+                  actions.onChanged();
+                  setSelected(to ? `${ROOT}/${to}` : ROOT);
+                  // open the tree down to the folder's new place
+                  setExpanded((e) => [...e, ...to.split('/').map((_, i, all) => `${ROOT}/${all.slice(0, i + 1).join('/')}`)]);
+                }} />
+              </span>}
               {source && <span className="ml-auto flex gap-2">
                 <Button variant="ghost" label="Rescan" icon={<RefreshCw className={cn('size-4', found[source.id]?.loading && 'animate-spin')} />} onClick={() => rescan(source.id)} />
               </span>}

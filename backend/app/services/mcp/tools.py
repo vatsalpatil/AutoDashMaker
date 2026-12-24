@@ -6,10 +6,12 @@ from __future__ import annotations
 from typing import Any, Awaitable, Callable
 
 from .build import build_dashboard, check_dashboard, pick_spec
+from .data_tools import DATA_GUIDE, DATA_TOOLS
+from .schema import INT, OBJ, STR, Api, S
 
 GUIDE = """Dashtor = Source -> Dataset -> Query (DuckDB SQL) -> Chart -> Dashboard -> Share/Present.
 Typical flow:
-1. list_datasets (or connect_source + list_source_tables + import_table to bring new data in).
+1. list_datasets (to bring new data in see 'Bringing data in' below).
 2. describe_dataset to learn the table name and columns; the SQL table name is the dataset's `physical_name`.
 3. run_sql to explore (read-only DuckDB SQL; SELECT/WITH only).
 4. build_dashboard with every page and chart at once (give the SQL; chart type/encoding are optional, picked automatically),
@@ -29,11 +31,9 @@ How to represent: one number -> kpi (options showDelta, previousColumn); trend -
 
 5. add_text for notes/headlines; update_widget / update_chart to polish; open_in_app or share_dashboard to present.
 Anything else (alerts, reports, semantic metrics, quality, data tests, transforms, query builder...):
-list_api_endpoints(filter) then call_api(method, path, body)."""
+list_api_endpoints(filter) then call_api(method, path, body).
+""" + DATA_GUIDE
 
-S = lambda props, req=(): {"type": "object", "properties": props, "required": list(req)}  # noqa: E731
-STR, INT, OBJ = {"type": "string"}, {"type": "integer"}, {"type": "object"}
-Api = Any  # server.Api (avoid an import cycle)
 
 
 async def _add_chart(api: Api, a: dict) -> Any:
@@ -54,7 +54,7 @@ async def _describe(api: Api, a: dict) -> Any:
 
 
 def _dataset_list(rows: Any) -> Any:  # the full rows are huge (quality, config...); the AI needs the essentials
-    keep = ("id", "name", "physical_name", "table_name", "row_count", "source_id", "mode", "refreshed_at")
+    keep = ("id", "name", "folder", "physical_name", "table_name", "row_count", "source_id", "mode", "refreshed_at")
     return [{k: r.get(k) for k in keep if k in r} for r in rows] if isinstance(rows, list) else rows
 
 
@@ -64,15 +64,7 @@ TOOLS: list[tuple[str, str, dict, Handler, bool]] = [   # name, description, inp
      lambda api, a: _const(GUIDE), True),
     ("list_sources", "List connected data sources (databases, files, APIs).", S({}),
      lambda api, a: api.get("/api/sources"), True),
-    ("connect_source", "Connect a new data source. type: postgres | mysql | sqlite | rest | graphql | url | gsheets | databricks | powerbi | file. "
-     "config holds the connection fields (e.g. host, port, database, user, password; url for rest; host, warehouse_id, token, catalog for databricks; tenant_id, client_id, client_secret, workspace_id for powerbi).",
-     S({"name": STR, "type": STR, "config": OBJ}, ("name", "type")),
-     lambda api, a: api.post("/api/sources", {"name": a["name"], "type": a["type"], "config": a.get("config") or {}}), False),
-    ("list_source_tables", "List the tables/endpoints a source offers (to import).", S({"source_id": STR}, ("source_id",)),
-     lambda api, a: api.get(f"/api/sources/{a['source_id']}/discover"), True),
-    ("import_table", "Import a table from a source as a dataset. mode: copy (import rows) | link (query live).",
-     S({"source_id": STR, "name": STR, "dataset_name": STR, "mode": STR}, ("source_id", "name")),
-     lambda api, a: api.post("/api/datasets/ingest", {k: a[k] for k in ("source_id", "name", "dataset_name", "mode") if a.get(k)}), False),
+    *DATA_TOOLS,
     ("list_datasets", "List datasets (queryable tables) with their SQL table names.", S({}),
      lambda api, a: api.get("/api/datasets", transform=_dataset_list), True),
     ("describe_dataset", "Columns, types and 10 sample rows of one dataset.", S({"dataset_id": STR}, ("dataset_id",)),

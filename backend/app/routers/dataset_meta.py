@@ -19,6 +19,30 @@ def list_folders():
     return dataset_meta.folders()
 
 
+class FolderRenameIn(BaseModel):
+    folder: str
+    new_name: str | None = None      # empty = move the contents to the top level
+
+
+class OrganizeIn(BaseModel):
+    moves: list[dict]                # {dataset: id or name, folder?, name?, description?}
+
+
+@router.post("/folders/rename")
+def rename_folder(body: FolderRenameIn):
+    try:
+        moved = dataset_meta.rename_folder(body.folder, body.new_name)
+    except dataset_meta.MetaError as e:
+        raise HTTPException(400, str(e))
+    audit.record("dataset.folder", detail=f"{body.folder} -> {body.new_name or '(top)'} ({moved})")
+    return {"moved": moved}
+
+
+@router.post("/organize")
+def organize(body: OrganizeIn):
+    return dataset_meta.organize(body.moves)
+
+
 @router.patch("/{dataset_id}")
 def update_dataset(dataset_id: str, body: MetaIn):
     ds = store.get("datasets", dataset_id)

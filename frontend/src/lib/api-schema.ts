@@ -229,6 +229,11 @@ export interface FileIn {
   content: string;
 }
 
+export interface FolderRenameIn {
+  folder: string;
+  new_name?: string | null;
+}
+
 export interface ForgotIn {
   email: string;
 }
@@ -256,6 +261,13 @@ export interface GenerateIn {
 
 export interface HookIn {
   name: string;
+}
+
+export interface ImportIn {
+  tables?: string[] | null;
+  folder?: string | null;
+  mode?: string | null;
+  folder_by_schema?: boolean;
 }
 
 export interface IngestIn {
@@ -308,6 +320,10 @@ export interface NewWidgetIn {
   spec: Record<string, unknown>;
   page?: string;
   position?: Record<string, number> | null;
+}
+
+export interface OrganizeIn {
+  moves: Record<string, unknown>[];
 }
 
 export interface PlanIn {
@@ -367,6 +383,7 @@ export interface RecordsIn {
   name: string;
   records: Record<string, unknown>[];
   separator?: string;
+  folder?: string | null;
 }
 
 export interface RelationshipIn {
@@ -654,7 +671,9 @@ export interface Endpoints {
   "POST /api/dashboards/{dashboard_id}/widgets": WidgetIn;
   "POST /api/dashboards/{dashboard_id}/widgets/new": NewWidgetIn;
   "PATCH /api/dashboards/{dashboard_id}/widgets/{widget_id}": WidgetPatch;
+  "POST /api/datasets/folders/rename": FolderRenameIn;
   "POST /api/datasets/ingest": IngestIn;
+  "POST /api/datasets/organize": OrganizeIn;
   "PATCH /api/datasets/{dataset_id}": MetaIn;
   "PATCH /api/datasets/{dataset_id}/freshness": FreshnessIn;
   "POST /api/datasets/{dataset_id}/tests": TestIn;
@@ -687,6 +706,7 @@ export interface Endpoints {
   "POST /api/sources": SourceIn;
   "POST /api/sources/test": SourceIn;
   "PATCH /api/sources/{source_id}": SourceIn;
+  "POST /api/sources/{source_id}/import": ImportIn;
   "POST /api/studio/explain": app__routers__studio__ExplainIn;
   "POST /api/studio/pages": app__routers__studio__PagesIn;
   "POST /api/studio/records-to-dataset": RecordsIn;

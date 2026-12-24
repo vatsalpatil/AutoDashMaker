@@ -12,7 +12,7 @@ from ..connectors import ConnectorError
 from ..core.native import flat_ndjson
 from ..core.config import settings
 from ..core.store import store
-from ..services import audit
+from ..services import audit, dataset_meta
 from ..services import ai as ai_svc
 from ..services.http_proxy import ProxyError, check_url, fetch_pages, send
 from ..services.ingest import ingest_source, new_source
@@ -45,6 +45,7 @@ class RecordsIn(BaseModel):
     name: str
     records: list[dict[str, Any]]
     separator: str = "_"        # flattened column names: version_name (SQL-friendly) or version.name
+    folder: str | None = None
 
 
 @router.post("/records-to-dataset")
@@ -53,17 +54,23 @@ def records_to_dataset(body: RecordsIn):
     if not body.records:
         raise HTTPException(400, "no records to import")
     stem = re.sub(r"[^A-Za-z0-9_-]+", "_", body.name.strip()).strip("_") or "records"
+    try:
+        folder = dataset_meta.clean_folder(body.folder)   # checked before anything is written
+    except dataset_meta.MetaError as e:
+        raise HTTPException(400, str(e)) from e
     dest = tenant.upload_dir() / f"{stem}_{uuid.uuid4().hex[:6]}.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(flat_ndjson(body.records, body.separator))
     try:
         with new_source({"name": dest.name, "type": "file", "config": {"path": str(dest)}}) as src:
-            ds = ingest_source(src, stem)
+            ds = ingest_source(src, dataset_meta.unique_name(stem))
     except Exception as e:
         dest.unlink(missing_ok=True)
         if isinstance(e, ConnectorError):
             raise HTTPException(400, str(e)) from e
         raise
+    if folder:
+        ds = dataset_meta.apply(ds["id"], folder=folder)
     audit.record("studio.dataset", entity_type="dataset", entity_id=ds["id"], detail=f"{stem} ({len(body.records)} records)")
     return ds
 

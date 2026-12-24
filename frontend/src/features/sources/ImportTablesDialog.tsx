@@ -7,8 +7,11 @@ import { useApi } from '@/hooks/useApi';
 import { api } from '@/lib/api';
 import type { Source } from '@/lib/types';
 import { FolderField } from '@/features/datasets/DatasetMetaDialog';
+import { objectPath } from './explorer/explorerModel';
 
 type Status = 'pending' | 'running' | 'done' | string;
+
+const foldersOf = (type: string, name: string) => (type === 'file' ? [] : objectPath(type, name).slice(0, -1));
 
 /** Warehouse / BI names are long paths ('catalog.schema.table', 'model/table'): call the dataset after the table. */
 const defaultName = (type: string, name: string) =>
@@ -29,6 +32,7 @@ export function ImportTablesDialog({ source, preselect, onClose, onImported }: {
   const [busy, setBusy] = useState(false);
   const [ownNames, setOwnNames] = useState<Record<string, string>>({});   // own dataset name per table (blank = table name)
   const [folder, setFolder] = useState('');
+  const [bySchema, setBySchema] = useState(false);   // one subfolder per schema / database / model
   const linkable = ['mysql', 'postgres', 'sqlite'].includes(source?.type ?? '');  // only databases can be queried live
   const [chosen, setMode] = useState<'link' | 'copy'>('link');
   const mode = linkable ? chosen : 'copy';
@@ -56,7 +60,7 @@ export function ImportTablesDialog({ source, preselect, onClose, onImported }: {
     for (const name of names) {
       setProgress((p) => ({ ...p, [name]: 'running' }));
       try {
-        await api.post('/datasets/ingest', { source_id: source.id, name, dataset_name: ownNames[name]?.trim() || defaultName(source.type, name), folder: folder.trim() || undefined, mode });
+        await api.post('/datasets/ingest', { source_id: source.id, name, dataset_name: ownNames[name]?.trim() || defaultName(source.type, name), folder: [folder.trim(), ...(bySchema ? foldersOf(source.type, name) : [])].filter(Boolean).join('/') || undefined, mode });
         setProgress((p) => ({ ...p, [name]: 'done' }));
       } catch (e) {
         setProgress((p) => ({ ...p, [name]: (e as Error).message }));
@@ -112,6 +116,12 @@ export function ImportTablesDialog({ source, preselect, onClose, onImported }: {
             className="h-8 w-full rounded-lg border border-input bg-transparent pl-8 pr-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
         </div>
 
+        {shown.length > 1 && (
+          <button type="button" disabled={busy} className="self-start text-xs font-medium text-primary hover:underline"
+            onClick={() => setPicked((p) => (shown.every((i) => p.has(i.name)) ? new Set() : new Set([...p, ...shown.map((i) => i.name)])))}>
+            {shown.every((i) => picked.has(i.name)) ? 'Clear selection' : `Select all ${shown.length}`}
+          </button>
+        )}
         <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border">
           {loading && <p className="flex items-center gap-2 p-3 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Reading tables…</p>}
           {error && <p className="p-3 text-sm text-destructive">{error}</p>}
@@ -133,6 +143,11 @@ export function ImportTablesDialog({ source, preselect, onClose, onImported }: {
         </div>
 
         {picked.size > 0 && !finished && <FolderField value={folder} onChange={setFolder} disabled={busy} />}
+        {!finished && [...picked].some((n) => foldersOf(source?.type ?? '', n).length > 0) && (
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={bySchema} onCheckedChange={(c) => setBySchema(c === true)} disabled={busy} /> Make a subfolder for each schema
+          </label>
+        )}
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">{picked.size} selected{finished && !failed ? ' · done' : ''}</span>
           <div className="flex gap-2">

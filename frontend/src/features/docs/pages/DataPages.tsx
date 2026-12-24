@@ -10,6 +10,8 @@ export function SourcesPage() {
       <Note>Credentials are encrypted at rest and masked in every API response. Even you will see <code>••••</code> after saving a password.</Note>
       <H2>Finding your data</H2>
       <P><b>Data Sources</b> opens as folders: <b>By source</b> (type → connection → schema → table) or <b>My folders</b> (the folders you give your datasets). Tables marked <i>not added</i> can be added from there.</P>
+      <H2>Connecting a database quickly</H2>
+      <P>Paste the <b>connection string</b> your provider shows (<code>postgresql://…</code> or <code>mysql://…</code>) instead of filling each field. Or press <b>Set up with your AI</b> and let your own assistant connect, import and file the tables into folders.</P>
       <H2>Supported source types</H2>
       <Table head={['type', 'Use it for', 'What you provide']} rows={[
         ['file', 'CSV, TSV, JSON, Parquet, Excel (.xlsx/.xls/.xlsb), OpenDocument (.ods)', 'Drag and drop the file (max 50 MB); pick which workbook sheets to add'],

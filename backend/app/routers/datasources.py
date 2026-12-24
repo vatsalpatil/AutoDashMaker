@@ -13,7 +13,7 @@ from ..connectors import get_connector, ConnectorError
 from ..connectors.tls import CERT_EXTENSIONS, MAX_CERT_BYTES, cert_dir
 from ..core.secret_fields import public_source, restore
 from ..core.store import store
-from ..services import audit, workbooks
+from ..services import audit, bulk_import, source_config, workbooks
 from ..core import tenant
 
 router = APIRouter(prefix="/api/sources", tags=["sources"])
@@ -24,6 +24,23 @@ class SourceIn(BaseModel):
     type: str  # file | postgres | rest
     config: dict[str, Any] = {}
     source_id: str | None = None   # set when testing an edited source: masked secrets come from the stored config
+
+
+def _prepared(body: SourceIn, stored: dict | None = None) -> tuple[str, dict]:
+    """(type, config) ready to use: masked secrets restored, a connection URL split into fields, the type checked."""
+    try:
+        kind, config = source_config.normalize(body.type, restore(body.config, stored))
+    except ConnectorError as e:
+        raise HTTPException(400, str(e))
+    _known_type(kind)
+    return kind, config
+
+
+class ImportIn(BaseModel):
+    tables: list[str] | None = None   # empty = every table
+    folder: str | None = None
+    mode: str | None = None           # link | copy (default: link where possible)
+    folder_by_schema: bool = False
 
 
 def _known_type(t: str) -> None:
@@ -39,9 +56,9 @@ def list_sources():
 
 @router.post("")
 def create_source(body: SourceIn):
-    _known_type(body.type)
-    src = store.insert("datasources", body.model_dump(exclude={"source_id"}))
-    audit.record("source.create", entity_type="source", entity_id=src["id"], detail=f"{body.name} ({body.type})")
+    kind, config = _prepared(body)
+    src = store.insert("datasources", {"name": body.name, "type": kind, "config": config})
+    audit.record("source.create", entity_type="source", entity_id=src["id"], detail=f"{body.name} ({kind})")
     return public_source(src)
 
 
@@ -133,9 +150,8 @@ def sources_health(check: bool = True, files: bool = True, limit: int | None = N
 
 @router.post("/test")
 def test_connection(body: SourceIn):
-    _known_type(body.type)
     stored = store.get("datasources", body.source_id) if body.source_id else None
-    return get_connector(body.type, restore(body.config, (stored or {}).get("config"))).test_connection()
+    return get_connector(*_prepared(body, (stored or {}).get("config"))).test_connection()
 
 
 @router.get("/{source_id}/discover")
@@ -149,13 +165,26 @@ def discover(source_id: str):
         raise HTTPException(400, str(e))
 
 
+@router.post("/{source_id}/import")
+def import_tables(source_id: str, body: ImportIn):
+    """Add many (or all) of a source's tables as datasets in one call, filed into folders."""
+    src = store.get("datasources", source_id)
+    if not src:
+        raise HTTPException(404, "source not found")
+    try:
+        return bulk_import.import_tables(src, body.tables, body.folder, body.mode, body.folder_by_schema)
+    except (ConnectorError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
 @router.patch("/{source_id}")
 def update_source(source_id: str, body: SourceIn):
     """Edit a source — including rotating credentials."""
     src = store.get("datasources", source_id)
     if not src:
         raise HTTPException(404, "source not found")
-    store.update("datasources", source_id, {"name": body.name, "config": restore(body.config, src.get("config"))})
+    _, config = _prepared(body, src.get("config"))
+    store.update("datasources", source_id, {"name": body.name, "config": config})
     from ..services.remote import invalidate  # linked datasets read the source's config on every query
     invalidate()
     audit.record("source.update", entity_type="source", entity_id=source_id, detail=body.name)

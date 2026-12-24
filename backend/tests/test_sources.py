@@ -15,6 +15,7 @@ from openpyxl import Workbook  # noqa: E402
 
 from Main import app  # noqa: E402
 from app.connectors import databricks, powerbi  # noqa: E402
+from app.services import source_config  # noqa: E402
 
 api = TestClient(app)
 
@@ -127,9 +128,63 @@ def test_health_pages():
     assert page["total"] == 2 and [s["name"] for s in page["sources"]] == ["lake"]
 
 
+def test_connection_url():
+    kind, c = source_config.normalize("database", {"url": "x", "connection_url": "postgresql://ro:p%40ss@db.example.com/shop?sslmode=require"})
+    assert kind == "postgres" and (c["host"], c["port"], c["database"], c["user"], c["password"], c["ssl_mode"]) == (
+        "db.example.com", 5432, "shop", "ro", "p@ss", "require") and "connection_url" not in c
+    assert source_config.normalize("mysql", {"dsn": "mysql://u:p@h:4000"})[1]["database"] == "*"
+    src = ok(api.post("/api/sources", json={"name": "cloud", "type": "database", "config": {"connection_url": "postgres://u:topsecret@db.example.com:6543/app"}}))
+    assert src["type"] == "postgres" and "topsecret" not in json.dumps(src) and src["config"]["port"] == 6543
+    assert api.post("/api/sources", json={"name": "x", "type": "mysql", "config": {"connection_url": "postgres://u:p@h/d"}}).status_code == 400
+
+
+def test_bulk_import_and_folders():
+    import sqlite3
+    from app.core import tenant
+    path = tenant.upload_dir() / "bulk.sqlite"
+    con = sqlite3.connect(path)
+    for t in ("a_orders", "a_items"):
+        con.execute(f"create table {t}(id int)")
+        con.execute(f"insert into {t} values (1)")
+    con.commit()
+    con.close()
+    src = ok(api.post("/api/sources", json={"name": "bulk", "type": "sqlite", "config": {"path": str(path)}}))
+    out = ok(api.post(f"/api/sources/{src['id']}/import", json={"folder": "Proj/Raw"}))
+    assert sorted(i["name"] for i in out["imported"]) == ["a_items", "a_orders"] and not out["errors"], out
+    again = ok(api.post(f"/api/sources/{src['id']}/import", json={}))
+    assert not again["imported"] and len(again["skipped"]) == 2
+    assert ok(api.post("/api/datasets/folders/rename", json={"folder": "Proj", "new_name": "Client/2026"}))["moved"] == 2
+    moved = ok(api.post("/api/datasets/organize", json={"moves": [{"dataset": "a_items", "folder": "Client/Items"}, {"dataset": "nope"}]}))
+    assert moved["updated"][0]["folder"] == "Client/Items" and len(moved["errors"]) == 1
+    folders = {f["name"] for f in ok(api.get("/api/datasets/folders"))}
+    assert {"Client/2026/Raw", "Client/Items"} <= folders, folders
+    pushed = ok(api.post("/api/studio/records-to-dataset", json={"name": "local rows", "records": [{"a": 1}], "folder": "Client/Local"}))
+    assert pushed["folder"] == "Client/Local"
+
+
+def test_mcp_data_tools():
+    token = ok(api.post("/api/access-tokens", json={"name": "t", "scope": "full"}))["token"]
+
+    def call(tool, args):
+        r = ok(api.post("/api/mcp", headers={"Authorization": f"Bearer {token}"},
+                        json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args}}))
+        assert not r["result"].get("isError"), r
+        return json.loads(r["result"]["content"][0]["text"])
+
+    bad = call("connect_source", {"name": "gone", "type": "sqlite", "config": {"path": "missing.sqlite"}})
+    assert bad["saved"] is False
+    made = call("upload_rows", {"name": "from_ai", "rows": [{"x": 1}], "folder": "AI"})
+    assert made["folder"] == "AI"
+    assert call("rename_folder", {"folder": "AI", "new_name": "Assistant"})["moved"] == 1
+    assert call("organize_datasets", {"moves": [{"dataset": "from_ai", "folder": ""}]})["updated"][0]["folder"] is None
+
+
 if __name__ == "__main__":
     test_workbook()
     test_databricks()
     test_powerbi()
     test_health_pages()
+    test_connection_url()
+    test_bulk_import_and_folders()
+    test_mcp_data_tools()
     print("sources: OK")

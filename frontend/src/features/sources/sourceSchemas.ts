@@ -49,6 +49,8 @@ const database = (id: string, label: string, port: string, badge: BadgeKind): So
   hint: id === 'mysql' ? 'Database(s): one name, several separated by commas, or * for every database on the server. With several, tables are listed as database.table.' : undefined,
   fields: [
     nameField,
+    { key: 'connection_url', label: 'Connection string (paste it and skip the fields below)', kind: 'password',
+      placeholder: id === 'mysql' ? 'mysql://user:password@host:3306/database' : 'postgresql://user:password@host:5432/database' },
     { key: 'host', label: 'Host', default: 'localhost' },
     { key: 'port', label: 'Port', default: port },
     id === 'mysql'
@@ -62,7 +64,9 @@ const database = (id: string, label: string, port: string, badge: BadgeKind): So
     { key: 'ssl_key', label: 'Client key', kind: 'file', accept: CERT_ACCEPT, advanced: true },
   ],
   toConfig: (v) => ({
-    host: v.host, port: Number(v.port) || Number(port), database: v.database, user: v.user, password: v.password,
+    // a pasted connection string wins: the server splits it into these same fields
+    ...(v.connection_url ? { connection_url: v.connection_url.trim() }
+      : { host: v.host, port: Number(v.port) || Number(port), database: v.database, user: v.user, password: v.password }),
     ...Object.fromEntries(SSL_KEYS.filter((k) => v[k]).map((k) => [k, v[k]])),  // only the TLS options that are set
   }),
 });
@@ -196,7 +200,7 @@ export function buildPayload(schema: SourceSchema, values: Record<string, string
   const config = schema.toConfig?.(values) ?? {};
   // editing a source with a secret left blank keeps the stored one
   for (const f of editing ? schema.fields : []) {
-    if (f.kind === 'password' && !config[f.key] && editing?.config?.[f.key]) config[f.key] = editing.config[f.key];
+    if (f.kind === 'password' && !config[f.key] && !config.connection_url && editing?.config?.[f.key]) config[f.key] = editing.config[f.key];
   }
   return { name: values.name, type: schema.id, config, source_id: editing?.id };
 }

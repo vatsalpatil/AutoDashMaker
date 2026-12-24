@@ -28,6 +28,7 @@ alerts scheduler (`services/alerts.py::scheduler_loop`, started in `Main.py` lif
 - Boundaries checked by `Scripts/check_imports.py` (in verify): core imports nothing above it; no private cross-domain imports.
 - `services/workbooks.py` — sheet list (`POST /api/sources/inspect`) + multi-sheet upload (`POST /api/datasets/upload` form `sheets`). `datasets.source_object` = table/sheet name in the source (refresh uses it, not the display name).
 - Data Sources page: `features/sources/explorer/` (folder tree: `explorerModel.ts` pure, `useDiscovery`, `ExplorerTree`, `SourceExplorer`, `FolderContents`) + `UploadDialog`/`SheetPicker`.
+- Bring data in: `services/source_config.py` (connection URL -> fields, before storing, so the password is masked; type `database` = by URL scheme) · `services/bulk_import.py` (`POST /api/sources/{id}/import` many/all tables into folders) · `POST /api/datasets/folders/rename`, `/organize` · MCP data tools in `services/mcp/data_tools.py` (connect_source tests first, import_tables, upload_rows, organize_datasets, rename_folder).
 - `services/catalog.py`: typed (TypedDict) batched reads — `catalog.columns_of(ids)` = one query. Use instead of store.list loops.
 
 ### services/ (business logic)

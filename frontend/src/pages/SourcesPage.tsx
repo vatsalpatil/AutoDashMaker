@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Braces, FolderTree, GitMerge, Maximize2, Minimize2, Plus } from 'lucide-react';
+import { Bot, Braces, FolderTree, GitMerge, Maximize2, Minimize2, Plus } from 'lucide-react';
 import { BlendDialog } from '@/components/BlendDialog';
 import { RelationshipsPanel } from '@/components/RelationshipsPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -12,6 +12,7 @@ import { UploadDropzone } from '@/components/common/UploadDropzone';
 import { Button } from '@/components/ui/kit';
 import { SourceExplorer } from '@/features/sources/explorer/SourceExplorer';
 import { UploadDialog } from '@/features/sources/UploadDialog';
+import { AiConnectDialog } from '@/features/sources/AiConnectDialog';
 import { ImportTablesDialog } from '@/features/sources/ImportTablesDialog';
 import { SourcePanel } from '@/features/sources/SourcePanel';
 import { useSources } from '@/features/sources/useSources';
@@ -38,6 +39,7 @@ export default function SourcesPage() {
   const [tab, setTab] = useState<Tab>('explorer');
   const [dialog, setDialog] = useState<{ open: boolean; editing: Source | null }>({ open: false, editing: null });
   const [blendOpen, setBlendOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [importing, setImporting] = useState<{ source: Source; object?: string } | null>(null);
   const full = useFullscreen<HTMLDivElement>();
   const [pendingFile, setPendingFile] = useState<File | null>(null);   // dropped file waiting for its name + folder
@@ -55,6 +57,7 @@ export default function SourcesPage() {
             <Button variant="ghost" icon={full.active ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />} aria-label={full.active ? 'Exit full screen' : 'Full screen'} onClick={full.toggle} />
             <Link to="/sources/studio" className="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-accent"><Braces className="h-4 w-4 text-primary" /> API Studio</Link>
             {s.datasets.length >= 2 && <Button variant="secondary" label="Blend datasets" icon={<GitMerge className="h-4 w-4" />} onClick={() => setBlendOpen(true)} />}
+            <Button variant="secondary" label="Set up with your AI" icon={<Bot className="h-4 w-4" />} onClick={() => setAiOpen(true)} />
             <Button variant="primary" label="Add data" icon={<Plus className="h-4 w-4" />} onClick={() => setDialog({ open: true, editing: null })} />
           </>
         }
@@ -89,11 +92,13 @@ export default function SourcesPage() {
           onEdit={setEditing}
           onEditSource={(src) => setDialog({ open: true, editing: src })}
           onRemoveSource={s.removeSource}
+          onChanged={s.reload}
           onImport={(source, object) => setImporting({ source, object })}
         />
       )}
 
       <ImportTablesDialog source={importing?.source ?? null} preselect={importing?.object} onClose={() => setImporting(null)} onImported={s.reload} />
+      <AiConnectDialog open={aiOpen} onClose={() => setAiOpen(false)} />
       <UploadDialog file={pendingFile} onClose={() => setPendingFile(null)} onUpload={s.upload} />
       <DatasetMetaDialog open={!!editing} title="Rename or move dataset" submitLabel="Save" withDescription
         hint="The new name works right away in Ask and SQL. Saved charts and dashboards keep working."
