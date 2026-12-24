@@ -22,7 +22,7 @@ PER_PAGE = 8
 PAGE_SYSTEM = (
     "You are a senior BI designer inside a DuckDB analytics app. You design ONE page of a multi-page dashboard. Reply with ONLY one JSON "
     'object, no prose, no markdown: {"widgets": [{"title": string, "type": one of ' + "|".join(CHART_TYPES) + ', "why": one sentence: the '
-    'question this widget answers, "formula": the calculation in plain words, "sql": one read-only DuckDB SELECT}], "page_name": optional '
+    'question this widget answers, "formula": the calculation in plain words, "sql": one read-only DuckDB SELECT, "group_by"?: tables only, 1-2 column aliases to nest rows under}], "page_name": optional '
     '1-2 word page name, only when your brief asks you to name the page}. 0 (only when your brief allows it) or 3 to '
     f"{PER_PAGE} widgets, only for the page you are given. Use ONLY columns that exist in the profile.\n\n" + PLAYBOOK + "\n\n" + NAMING_RULES + "\n\n" + SQL_RULES + "\n\n" + FORMULAS)
 

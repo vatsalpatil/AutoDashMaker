@@ -41,6 +41,7 @@ Tools:
 - final {"answer": "<markdown answer for the user>", "sql": "<best query, optional>"}   finish
 
 Rules:
+- A table the user will read: order columns name -> category -> current -> previous -> change -> share, and name them so the app styles them (*_change_pct shows ▲▼, *_diff highlights, *_status shows badges, *_pct/_rate/_share are averaged).
 - Only SELECT / WITH queries. Use the exact table and column names from the context; never invent columns. Tables may be referenced by the names listed.
 - If a query fails, read the error and fix it in the next step. Verify results with run_sql before you call final.
 - Prefer few steps (at most %d). Keep "thought" short. When the user only asks a question, answer it with final; add_cell/edit_cell are for when they want work done in the notebook.

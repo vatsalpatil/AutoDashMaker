@@ -484,3 +484,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-24 · Claude Code · features/sources/SourceSplit · source list is as tall as the form, not the window.
 2026-12-24 · Claude Code · features/sources/{SourceSplit,SourceList} · panel height draggable; source categories collapsed by default.
 2026-12-24 · Claude Code · features/sources · picker redesign: four collapsible categories, no filter chips, source cards before a pick.
+2026-12-25 · Claude Code · lib/tableSemantics, common/{DataGrid,GroupedTable,SmartCell}, services/table_patterns · smart table cells, nested group rows, AI table guide (learned from owner's ERP).

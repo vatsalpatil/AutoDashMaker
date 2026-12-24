@@ -110,6 +110,8 @@ export const TABS: Tab[] = [
         sel('tableFontSize', 'Text size', [['xs', 'Small'], ['sm', 'Medium'], ['md', 'Large']], { for: ['table', 'pivot', 'timebreak'] }),
         sel('tableDensity', 'Density', [['compact', 'Compact'], ['comfortable', 'Comfortable']], { for: ['table', 'pivot', 'timebreak'] }),
         sw('tableStriped', 'Striped rows', { for: ['table', 'pivot'] }),
+        sw('tableSmart', 'Smart cell styling (badges, ▲▼ change, differences)', { for: ['table'] }),
+        txt('tableGroupBy', 'Group rows by (column names, comma separated)', { for: ['table'], placeholder: 'e.g. region, category' }),
         sel('pivotAgg', 'Aggregate values by', [['sum', 'Sum'], ['avg', 'Average'], ['count', 'Count'], ['min', 'Min'], ['max', 'Max']], { for: ['pivot', 'timebreak'] }),
         sw('pivotRowTotals', 'Row totals', { for: ['pivot'] }),
         sw('pivotColTotals', 'Column totals', { for: ['pivot'] }),
@@ -190,7 +192,7 @@ export const DEFAULTS: Opts = {
   barStyle: 'flat', forecastMode: 'tail', forecastShade: true, tooltipIndicator: 'dot', tooltipCursor: true, glow: false, rangeSelect: false, trendBadge: false, dotStyle: 'solid', centerLabel: 'none', radarGrid: 'polygon',
   curve: 'monotone', lineWidth: 2, dots: false, fillOpacity: 0.3, gradient: true, barRadius: 4, dotSize: 8, dotOpacity: 0.8,
   innerRadius: 55, valueFontSize: 48, percentOf: 'none', percentDecimals: 1, showLabel: true, kpiAlign: 'center', deltaGood: 'up',
-  tableFontSize: 'sm', tableDensity: 'compact', pivotAgg: 'sum', pivotRowTotals: true, pivotColTotals: true, pivotHeatmap: false,
+  tableFontSize: 'sm', tableDensity: 'compact', tableSmart: true, pivotAgg: 'sum', pivotRowTotals: true, pivotColTotals: true, pivotHeatmap: false,
   showXAxis: true, showYAxis: true, grid: 'horizontal', axisFontSize: 'sm', xTickAngle: 0, numberFormat: 'auto',
   agg: 'none', sortBy: 'none', sortDir: 'desc', limit: 0, pieLabels: 'name', showDataLabels: false,
   // ranked / groups / reconcile parts are on unless turned off

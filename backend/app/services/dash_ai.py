@@ -25,7 +25,7 @@ WIDE = {"line", "area", "table", "pivot", "composed", "timebreak"}
 MAX_WIDGETS = 10
 
 _WIDGET_FORMAT = ('{"title": string, "type": one of ' + "|".join(CHART_TYPES) + ', "sql": one read-only DuckDB SELECT, '
-                  '"why": one short sentence on the business question it answers}')
+                  '"why": one short sentence on the business question it answers, "group_by"?: for a table only, 1-2 of its column aliases to nest rows under}')
 _SQL_RULES = (
     "Use ONLY the listed tables and columns. kpi = exactly one row with one numeric column. line/area = first column the "
     "time (or ordered category), then the measures. bar/pie/funnel/treemap = a category column then one measure; pivot = row field, column field, then EVERY measure the user asked for as separate columns (viewers switch between them) "
@@ -142,6 +142,8 @@ def _materialize(spec: dict[str, Any], context: str, provider_id: str | None, re
     ctype = str(spec.get("type") or "").lower()
     ctype = ctype if ctype in CHART_TYPES else suggested["type"]
     chart = {"type": ctype, "encoding": encode(ctype, cols, rows), "options": suggested["options"] if ctype == suggested["type"] else {}}
+    if ctype == "table" and spec.get("group_by"):
+        chart["options"] = {**chart["options"], **group_option(spec["group_by"], cols)}
     if ctype == "kpi":
         chart["options"] = kpi_options(cols, rows)
         chart["encoding"]["y"] = next((c for c in cols if not _PREV.search(c)), cols[0])   # the big number is the current value, never the prev_* column
@@ -154,6 +156,13 @@ def _materialize(spec: dict[str, Any], context: str, provider_id: str | None, re
 
 _PREV = re.compile(r"prev|previous|last_|before|prior", re.I)
 _BAD_WHEN_UP = re.compile(r"return(?!ing)|refund|cancel|delay|loss|defect|complain|churn|breach|pending|overdue", re.I)
+
+
+def group_option(wanted: Any, cols: list[str]) -> dict[str, str]:
+    """The table's "group rows by" option from a model's answer: only real columns, at most two, never all of them."""
+    names = [wanted] if isinstance(wanted, str) else list(wanted or [])
+    by = [c for c in dict.fromkeys(str(n) for n in names) if c in cols][:2]
+    return {"tableGroupBy": ", ".join(by)} if by and len(by) < len(cols) else {}
 
 
 def kpi_options(cols: list[str], rows: list[dict]) -> dict[str, Any]:

@@ -13,6 +13,9 @@ import { useMeasure } from '@/hooks/useMeasure';
 import { DownloadMenu } from './DownloadMenu';
 import { cn } from '@/lib/utils';
 import { DataGridColumnsMenu } from './DataGridColumnsMenu';
+import { GroupByPicker, groupable } from './GroupByPicker';
+import { GroupedTable } from './GroupedTable';
+import { summarize } from '@/lib/tableSemantics';
 import { DataGridTotals } from './DataGridTotals';
 import type { Agg } from '@/features/charts/chartData';
 import { buildColumns, cellText, type Row, type TableLook } from './dataGridColumns';
@@ -45,6 +48,9 @@ interface DataGridProps {
 export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare = false, leftAlign = false, expandable = true, totals = false, look }: DataGridProps) {
   const [calc, setCalc] = useState<Agg | 'auto'>('auto');
   const [full, setFull] = useState(false);
+  const preset = look?.groupBy?.join('\u0001') ?? '';
+  const [groupBy, setGroupBy] = useState<string[]>(look?.groupBy ?? []);
+  useEffect(() => { setGroupBy(preset ? preset.split('\u0001') : []); }, [preset]);
   const [pageSize, setPageSize] = useLocalStorage('datagrid.pageSize', 25);
   const [toolbarOpen, setToolbarOpen] = useGridToolbar();   // search / columns / export row; shared and remembered
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
@@ -98,6 +104,9 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
     const lines = table.getRowModel().rows.filter((r) => rowSelection[r.id]).map((r) => cols.map((c) => cellText(r.original[c])).join('\t'));
     navigator.clipboard?.writeText([cols.join('\t'), ...lines].join('\n'));
   };
+  const by = useMemo(() => groupBy.filter((c) => columns.includes(c)), [groupBy, columns]);
+  const groupColumns = useMemo(() => groupable(columns, rows), [columns, rows]);
+  const insight = useMemo(() => (look?.smart === false ? '' : summarize(columns, rows)), [columns, rows, look?.smart]);
   const sizes = PAGE_SIZES.includes(pageSize) ? PAGE_SIZES : [...PAGE_SIZES, pageSize].sort((a, b) => a - b);
 
   return (
@@ -145,6 +154,7 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
           <span className="ml-auto text-xs text-muted-foreground">
             {filtered === rows.length ? `${rows.length.toLocaleString()} rows` : `${filtered.toLocaleString()} of ${rows.length.toLocaleString()} rows`}
           </span>
+          <GroupByPicker columns={groupColumns} value={by} onChange={setGroupBy} />
           <DataGridColumnsMenu table={table} />
           <DownloadMenu label="Download" disabled={filtered === 0} columns={() => table.getVisibleLeafColumns().map((c) => c.id)}
             rows={() => table.getPrePaginatedRowModel().rows.map((r) => r.original)}
@@ -163,14 +173,20 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
           </div>
         )}
         <div ref={widthRef} className={cn('min-h-0 w-full', fill && 'flex-1')} style={fill ? undefined : { maxHeight }}>
-          <DataGridContainer className={fill ? 'h-full' : undefined}>
+          {by.length > 0 ? (
+            <div className={fill ? 'h-full' : 'overflow-auto'} style={fill ? undefined : { maxHeight }}>
+              <GroupedTable columns={table.getVisibleLeafColumns().map((c) => c.id)} rows={table.getPrePaginatedRowModel().rows.map((r) => r.original)}
+                by={by} labels={look?.labels} format={look?.format} />
+            </div>
+          ) : <DataGridContainer className={fill ? 'h-full' : undefined}>
             <DataGridScrollArea className={fill ? 'h-full' : undefined} style={fill ? undefined : { maxHeight }}>
               <DataGridTable footerContent={totals && rows.length > 0 ? <DataGridTotals table={table} calc={calc} onCalc={setCalc} /> : undefined} />
             </DataGridScrollArea>
-          </DataGridContainer>
+          </DataGridContainer>}
         </div>
+        {insight && <p className="border-t px-3 py-1 text-xs text-muted-foreground">{insight}</p>}
         {/* one page at any size: the bar would only take height */}
-        {rows.length > PAGE_SIZES[0] && <div className="border-t px-3 py-2"><DataGridPagination sizes={sizes} /></div>}
+        {by.length === 0 && rows.length > PAGE_SIZES[0] && <div className="border-t px-3 py-2"><DataGridPagination sizes={sizes} /></div>}
       </div>
     </ReGrid>
     </div>

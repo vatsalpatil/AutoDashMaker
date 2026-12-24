@@ -27,7 +27,7 @@ DuckDB SQL recipes for harder questions:
 - wide to long: UNPIVOT t ON a, b INTO NAME metric VALUE v; safe ratio: x / NULLIF(y, 0)
 How to represent: one number -> kpi (options showDelta, previousColumn); trend -> line/area; two measures of one dimension
 -> bar with encoding.ys and options.dualAxis; this vs last by group -> ranked (color = previous); two dimensions -> pivot
-(x rows, color columns, y value); many columns -> table (options.dataBars). Show amount and quantity together when both exist.
+(x rows, color columns, y value); many columns -> table (options.dataBars, options.tableGroupBy "region, category" for nested rows with subtotals). Name columns so tables style themselves: *_change_pct shows ▲▼, *_diff highlights, *_status shows badges. Show amount and quantity together when both exist.
 
 5. add_text for notes/headlines; update_widget / update_chart to polish; open_in_app or share_dashboard to present.
 Anything else (alerts, reports, semantic metrics, quality, data tests, transforms, query builder...):

@@ -3,6 +3,8 @@
 Distilled from a hand-built report suite the owner likes: what to calculate, why, and which widget shows each kind of data.
 """
 
+from .table_patterns import TABLE_GUIDE
+
 PLAYBOOK = """Design playbook (apply what the data supports, skip the rest):
 Reading order of a page: headline KPIs -> what needs attention -> trend -> why it changed -> who/what caused it (rankings) -> detail.
 One page per business question (summary, sales and why they moved, returns/losses, stock or backlog, service speed); 3-7 widgets each.
@@ -19,7 +21,7 @@ Pick the widget by the shape of the data:
 - stock -> days left = on_hand / (sold_last_30_days / 30); list fast sellers about to run out with the sales at risk, and slow movers separately
 - concentration -> share % of the top items; reasons -> bar of the reason column including "not recorded"
 Calculate and name clearly: average selling price = value / units; average order value = value / distinct orders; rate = part / whole with its base visible.
-Data honesty: rates on the same cohort (items ordered then, not returns raised then); never present a partial period as a fall; check missing keys, duplicates and unmatched sources when the data has them."""
+Data honesty: rates on the same cohort (items ordered then, not returns raised then); never present a partial period as a fall; check missing keys, duplicates and unmatched sources when the data has them.""" + "\n\n" + TABLE_GUIDE
 
 INSIGHT_STYLE = ("Write each insight as what happened, the main driver, and (when something is wrong) the next action, "
                  "e.g. 'Sales up 15%, mostly from more orders rather than price'. Name the biggest leak or riskiest item when the results show one.")

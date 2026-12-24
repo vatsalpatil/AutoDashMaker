@@ -45,7 +45,7 @@ PLAN_SYSTEM = (
     'Reply with ONLY one JSON object, no prose, no markdown: {"name": string, "thinking": [2 to 5 short strings: how the answers shaped '
     'the plan], "pages": [{"id": string, "name": string}], "widgets": [{"page": a page id, "title": string, "type": one of '
     + "|".join(CHART_TYPES) + ', "why": one sentence: the question this widget answers, "formula": the calculation in plain words, '
-    '"sql": one read-only DuckDB SELECT}]}. Use ONLY columns that exist in the profile. Put KPI widgets first on the first page. '
+    '"sql": one read-only DuckDB SELECT, "group_by"?: tables only, 1-2 column aliases to nest rows under}]}. Use ONLY columns that exist in the profile. Put KPI widgets first on the first page. '
     f"3 to 7 widgets per page, at most {MAX_GENERATED} in total.\n\n" + PLAYBOOK + "\n\n" + NAMING_RULES + "\n\n" + SQL_RULES + "\n\n" + FORMULAS)
 
 
@@ -227,7 +227,7 @@ def plan(dataset_id: str, template: str, focus: str, understanding: str, answers
         widgets.append({"idx": i, "page": page, "title": unique_title(clean_title(s.get("title")), page_name[page], seen),
                         "type": str(s.get("type") or "").lower() if str(s.get("type") or "").lower() in CHART_TYPES else "table",
                         "why": str(s.get("why") or "").strip()[:300], "formula": str(s.get("formula") or "").strip()[:300],
-                        "sql": str(s.get("sql") or "").strip()})
+                        "sql": str(s.get("sql") or "").strip(), **({"group_by": s["group_by"]} if s.get("group_by") else {})})
     used = [{"id": p["id"], "name": p["name"]} for p in pages if any(w["page"] == p["id"] for w in widgets)]
     yield {"type": "step", "n": 3, "title": "Planning the dashboard", "done": True, "detail": f"{len(used)} pages, {len(widgets)} widgets proposed.", "items": thinking}
     yield {"type": "plan", "name": clean_title(name or model_name or f"{ds['name']} Dashboard"), "pages": used, "widgets": widgets}

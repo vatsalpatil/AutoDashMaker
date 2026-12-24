@@ -2,6 +2,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { DataGridColumnHeader } from '@/components/reui/data-grid/data-grid-column-header';
 import type { DataGridFeatures } from '@/components/reui/data-grid/data-grid';
 import { fmt, plainDate } from '@/lib/utils';
+import { decorate, meaningOf } from '@/lib/tableSemantics';
+import { SmartValue } from './SmartCell';
 import { ColumnFilter, type FilterValue } from './ColumnFilter';
 import { isRule, ruleMatches, type ColKind } from './ColumnRuleFilter';
 
@@ -15,6 +17,8 @@ export interface TableLook {
   bars?: boolean;            // a bar under each number, relative to the column's largest value
   format?: (v: unknown) => string;
   wrap?: boolean;
+  smart?: boolean;           // style by column meaning (badges, ▲▼, gaps); on unless false
+  groupBy?: string[];        // start nested under these columns
 }
 
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(v);
@@ -48,6 +52,7 @@ export function buildColumns(columns: string[], rows: Row[], leftAlign = false, 
     const numeric = values.length > 0 && values.every(isNum);
     const title = look.labels?.[c] || c;
     const max = look.bars && numeric ? Math.max(0, ...rows.map((r) => Math.abs(Number(r[c]) || 0))) : 0;
+    const meaning = meaningOf(c, values);
     const kind: ColKind = numeric ? 'num' : values.length > 0 && values.every(isDate) ? 'date' : 'text';
     const counts = new Map<string, number>();
     for (const r of rows) { const t = cellText(r[c]); counts.set(t, (counts.get(t) ?? 0) + 1); }
@@ -69,11 +74,13 @@ export function buildColumns(columns: string[], rows: Row[], leftAlign = false, 
         if (v === null || v === undefined) return <span className="text-xs text-muted-foreground/60">NULL</span>;
         const text = numeric ? (look.format ? look.format(v) : fmt(v)) : cellText(v);
         const color = look.color?.(c, v);
+        // the user's own colour rules win over the automatic styling
+        const smart = !color && look.smart !== false && Object.keys(decorate(meaning, c, v)).length > 0;
         const style = color ? (look.fill ? { background: `color-mix(in oklab, ${color} 22%, transparent)`, borderRadius: 4, padding: '0 4px' } : { color }) : undefined;
         return (
           <span className={`relative block ${numeric && !leftAlign ? 'text-right tabular-nums' : look.wrap ? 'whitespace-normal break-words' : 'truncate'}`} title={cellText(v)} style={style}>
             {max > 0 && <span className="absolute inset-y-0.5 left-0 -z-0 rounded-sm bg-primary/15" style={{ width: `${(Math.abs(Number(v) || 0) / max) * 100}%` }} />}
-            <span className="relative">{text}</span>
+            <span className="relative">{smart ? <SmartValue meaning={meaning} column={c} value={v} format={() => text} /> : text}</span>
           </span>
         );
       },
