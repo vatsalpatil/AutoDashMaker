@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { prepare } from '../chartData';
 import { formatValue, opt, toNumber } from '../format';
 import { parseLabels, parseList, parseRules, ruleColor } from '../tableStyle';
+import { parsePaint } from '@/lib/tablePaint';
 import { isCustom, kindOf } from '../chartKinds';
 import { resolveOptions } from '../optionSchema';
 import { BoxPlot } from './BoxPlot';
@@ -81,7 +82,7 @@ function ChartViewBase({ spec, result, height = 320, options, onPick, plain = fa
     const rules = parseRules(o.cellRules);
     return {
       labels: parseLabels(o.columnLabels), fill: o.ruleFill === 'fill', bars: o.dataBars === true, wrap: o.wrapText === true,
-      smart: o.tableSmart !== false, groupBy: parseList(o.tableGroupBy),
+      smart: o.tableSmart !== false, groupBy: parseList(o.tableGroupBy), paint: parsePaint(o.tableColumnColors, o.tableRowColorBy),
       color: rules.length ? (c: string, v: unknown) => ruleColor(rules, c, v) : undefined,
       format: (o.numberFormat && o.numberFormat !== 'auto') || o.prefix || o.suffix || (o.decimals !== undefined && o.decimals !== '') ? (v: unknown) => formatValue(v, o) : undefined,
     };

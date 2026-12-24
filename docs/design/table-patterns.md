@@ -15,9 +15,10 @@ How a data table should be built in Dashtor. Studied on 2026-12-25 from a produc
 | Totals | grand total row, and totals column in pivots | built before / grouped totals new |
 | Per-column filter, search, column picker, CSV, rows per page | on every table | built before |
 | Pivot with switchable measure | chips for count, %, quantity, value, stock; choose rows and columns; swap | partly: measure + calculation pickers; no swap |
-| Column families | related columns share a colour and tint strength follows the value | missing |
+| Column, row and value colouring | chosen colours, stronger tint for bigger values | built: **Colour** menu on every result table; chart options |
+| Column families | related columns share a colour and tint strength follows the value | built: same first word |
 | Two-level headers | year over months | only in the time breakdown |
-| Diverging heatmap | red above zero, teal below | missing (single-colour heatmap today) |
+| Diverging heatmap | two colours around zero; red is whichever direction is bad | built: on by itself when values cross zero |
 | Paired small tables | top gainers beside top decliners; zero-refund beside high-risk | AI is told to build them |
 | Image column, "as of" date, "x vs y" cell | thumbnails, data date, current vs previous in one cell | missing |
 

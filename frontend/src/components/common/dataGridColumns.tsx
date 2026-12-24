@@ -4,6 +4,7 @@ import type { DataGridFeatures } from '@/components/reui/data-grid/data-grid';
 import { fmt, plainDate } from '@/lib/utils';
 import { decorate, meaningOf } from '@/lib/tableSemantics';
 import { SmartValue } from './SmartCell';
+import type { Paint, Painter } from '@/lib/tablePaint';
 import { ColumnFilter, type FilterValue } from './ColumnFilter';
 import { isRule, ruleMatches, type ColKind } from './ColumnRuleFilter';
 
@@ -19,6 +20,8 @@ export interface TableLook {
   wrap?: boolean;
   smart?: boolean;           // style by column meaning (badges, ▲▼, gaps); on unless false
   groupBy?: string[];        // start nested under these columns
+  paint?: Paint;             // starting colours (the viewer can change them)
+  paintOf?: Painter;         // set by the grid from the viewer's current colours
 }
 
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(v);
@@ -69,16 +72,19 @@ export function buildColumns(columns: string[], rows: Row[], leftAlign = false, 
           <ColumnFilter column={column} title={c} kind={kind} values={filterValues} />
         </div>
       ),
-      cell: ({ getValue }) => {
+      cell: ({ getValue, row }) => {
         const v = getValue();
-        if (v === null || v === undefined) return <span className="text-xs text-muted-foreground/60">NULL</span>;
+        const background = look.paintOf?.(c, v, row.original);
+        const fill = background ? { background } : undefined;
+        const bleed = background ? '-mx-2 -my-1.5 px-2 py-1.5' : '';
+        if (v === null || v === undefined) return <span className={`block text-xs text-muted-foreground/60 ${bleed}`} style={fill}>NULL</span>;
         const text = numeric ? (look.format ? look.format(v) : fmt(v)) : cellText(v);
         const color = look.color?.(c, v);
         // the user's own colour rules win over the automatic styling
         const smart = !color && look.smart !== false && Object.keys(decorate(meaning, c, v)).length > 0;
         const style = color ? (look.fill ? { background: `color-mix(in oklab, ${color} 22%, transparent)`, borderRadius: 4, padding: '0 4px' } : { color }) : undefined;
         return (
-          <span className={`relative block ${numeric && !leftAlign ? 'text-right tabular-nums' : look.wrap ? 'whitespace-normal break-words' : 'truncate'}`} title={cellText(v)} style={style}>
+          <span className={`relative block ${bleed} ${numeric && !leftAlign ? 'text-right tabular-nums' : look.wrap ? 'whitespace-normal break-words' : 'truncate'}`} title={cellText(v)} style={{ ...fill, ...style }}>
             {max > 0 && <span className="absolute inset-y-0.5 left-0 -z-0 rounded-sm bg-primary/15" style={{ width: `${(Math.abs(Number(v) || 0) / max) * 100}%` }} />}
             <span className="relative">{smart ? <SmartValue meaning={meaning} column={c} value={v} format={() => text} /> : text}</span>
           </span>

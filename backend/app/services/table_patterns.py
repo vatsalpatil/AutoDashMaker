@@ -15,6 +15,8 @@ TABLE_GUIDE = """Table design (the app styles cells from column names, so name t
 - Details under a heading: return the grouping columns first (e.g. region, category) and let the table nest them
   (group_by on the widget, at most two levels) rather than repeating the value on every row.
 - Sort by what matters (usually the main measure, or the biggest change), LIMIT to what a person will read.
+- In a pivot, column values sharing a first word (Plan Gold, Plan Silver) get one colour; a pivot of differences or
+  changes is shaded two ways around zero automatically.
 - Across time or two dimensions use a pivot (rows x columns with totals) or a timebreak (years -> months -> days).
 - Good table sets for sales: top gainers and top decliners side by side; best sellers; high-refund risk; by channel
   with change versus the previous period."""

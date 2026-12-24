@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { groupRows, meaningOf, totalsOf, type Group, type Meaning } from '@/lib/tableSemantics';
 import { cn, fmt } from '@/lib/utils';
 import { SmartValue } from './SmartCell';
+import type { Painter } from '@/lib/tablePaint';
 
 const MAX_ROWS_PER_GROUP = 200;
 
@@ -11,12 +12,13 @@ const MAX_ROWS_PER_GROUP = 200;
  * Rows nested under one or two columns, with subtotals on every group, a grand total, and expand / collapse.
  * The group columns become the first column; the rest keep their order.
  */
-export function GroupedTable({ columns, rows, by, labels = {}, format = fmt }: {
+export function GroupedTable({ columns, rows, by, labels = {}, format = fmt, paintOf }: {
   columns: string[];
   rows: Record<string, unknown>[];
   by: string[];
   labels?: Record<string, string>;
   format?: (v: unknown) => string;
+  paintOf?: Painter;
 }) {
   const rest = useMemo(() => columns.filter((c) => !by.includes(c)), [columns, by]);
   const meanings = useMemo(() => Object.fromEntries(rest.map((c) => [c, meaningOf(c, rows.slice(0, 200).map((r) => r[c]))])) as Record<string, Meaning>, [rest, rows]);
@@ -47,7 +49,7 @@ export function GroupedTable({ columns, rows, by, labels = {}, format = fmt }: {
         : g.rows.slice(0, MAX_ROWS_PER_GROUP).map((r, i) => (
           <TableRow key={`${g.path}-${i}`}>
             <TableCell className="py-1 text-xs text-muted-foreground" style={{ paddingLeft: depth * 18 + 30 }}>{i + 1}</TableCell>
-            {rest.map((c) => <TableCell key={c} className={cn('py-1', right(c))}>{value(c, r[c])}</TableCell>)}
+            {rest.map((c) => <TableCell key={c} className={cn('py-1', right(c))} style={{ background: paintOf?.(c, r[c], r) }}>{value(c, r[c])}</TableCell>)}
           </TableRow>
         )))}
       {isOpen(g) && !g.children.length && g.rows.length > MAX_ROWS_PER_GROUP && (

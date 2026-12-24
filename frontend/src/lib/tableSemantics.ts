@@ -110,3 +110,22 @@ export function groupRows(rows: Record<string, unknown>[], by: string[], numeric
     return { key, path: id, rows: members, totals: totalsOf(members, numeric), children: groupRows(members, rest, numeric, id) };
   });
 }
+
+/**
+ * Pivot columns that belong together ("Platinum A", "Platinum B"… share the first word) -> a band number each.
+ * Empty when there is nothing to tell apart: no shared first word, or every column in one family.
+ */
+export function columnBands(keys: string[]): Record<string, number> {
+  const first = (k: string) => k.trim().split(/[\s_-]+/)[0].toLowerCase();
+  const counts = new Map<string, number>();
+  for (const k of keys) counts.set(first(k), (counts.get(first(k)) ?? 0) + 1);
+  if (counts.size < 2 || ![...counts.values()].some((n) => n > 1)) return {};
+  const order = [...counts.keys()];
+  return Object.fromEntries(keys.map((k) => [k, order.indexOf(first(k))]));
+}
+
+/** Is a positive number bad news for this measure? (more returns, more of a mismatch) */
+export const badWhenUp = (name: string) => BAD_WHEN_UP.test(name) || GAP.test(name);
+
+/** Shade strength 0..1 of a value against the largest magnitude in the table; zero is never shaded. */
+export const strength = (v: number, largest: number) => (v === 0 || largest <= 0 ? 0 : Math.min(1, Math.abs(v) / largest));

@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { DataGridColumnsMenu } from './DataGridColumnsMenu';
 import { GroupByPicker, groupable } from './GroupByPicker';
 import { GroupedTable } from './GroupedTable';
+import { ColourMenu, useTablePaint } from './ColourMenu';
 import { summarize } from '@/lib/tableSemantics';
 import { DataGridTotals } from './DataGridTotals';
 import type { Agg } from '@/features/charts/chartData';
@@ -62,7 +63,8 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
   const anchor = useRef<string | null>(null);
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
   const colKey = columns.join('\u0001');
-  const natural = useMemo(() => buildColumns(columns, rows, leftAlign, look), [columns, rows, leftAlign, look]);
+  const { paint, paintOf, setPaint } = useTablePaint(columns, rows, look?.paint);
+  const natural = useMemo(() => buildColumns(columns, rows, leftAlign, { ...look, paintOf }), [columns, rows, leftAlign, look, paintOf]);
   // spare width is shared out over the shown columns (in proportion), so a narrow result does not leave half the grid empty
   const [widthRef, { w }] = useMeasure();
   const columnDefs = useMemo(() => {
@@ -155,6 +157,7 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
             {filtered === rows.length ? `${rows.length.toLocaleString()} rows` : `${filtered.toLocaleString()} of ${rows.length.toLocaleString()} rows`}
           </span>
           <GroupByPicker columns={groupColumns} value={by} onChange={setGroupBy} />
+          <ColourMenu columns={columns} paint={paint} onChange={setPaint} />
           <DataGridColumnsMenu table={table} />
           <DownloadMenu label="Download" disabled={filtered === 0} columns={() => table.getVisibleLeafColumns().map((c) => c.id)}
             rows={() => table.getPrePaginatedRowModel().rows.map((r) => r.original)}
@@ -176,7 +179,7 @@ export function DataGrid({ columns, rows, maxHeight = '65vh', fill = false, bare
           {by.length > 0 ? (
             <div className={fill ? 'h-full' : 'overflow-auto'} style={fill ? undefined : { maxHeight }}>
               <GroupedTable columns={table.getVisibleLeafColumns().map((c) => c.id)} rows={table.getPrePaginatedRowModel().rows.map((r) => r.original)}
-                by={by} labels={look?.labels} format={look?.format} />
+                by={by} labels={look?.labels} format={look?.format} paintOf={paintOf} />
             </div>
           ) : <DataGridContainer className={fill ? 'h-full' : undefined}>
             <DataGridScrollArea className={fill ? 'h-full' : undefined} style={fill ? undefined : { maxHeight }}>

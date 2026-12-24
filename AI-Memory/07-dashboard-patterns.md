@@ -42,7 +42,7 @@ Status: ✅ built · 🔶 partly · ⬜ not yet. Keep this file current when a p
 Aggregate footer picker (Σ μ median min max range count σ) ✅ · CSV export ✅ · rows-per-page ✅ · per-column filter ✅ (DataGrid) ·
 show/hide columns ✅ · sort ✅ · compare 2-3 tables side by side ✅ (timebreak Compare 1/2/3) · split columns by a 2nd dimension ✅ (timebreak 'Split columns by', option tbSplit) · fullscreen ✅ widget.
 
-Tables (2026-12-25): `docs/design/table-patterns.md` is the reference (built: smart cells, badges, Group by, takeaway line; missing: column families, diverging heatmap, pivot swap, images). Keep `lib/tableSemantics.ts` and `services/table_patterns.py` in step.
+Tables (2026-12-25): `docs/design/table-patterns.md` is the reference (built: smart cells, badges, Group by, takeaway line; also column bands + two-way heatmap; missing: two-level headers, pivot swap, images). Keep `lib/tableSemantics.ts` and `services/table_patterns.py` in step.
 
 ## Build order (value ÷ effort)
 DONE 1-4, 6 (reconcile, ratio+pareto, operations template, SQL parameters = period switch + thresholds). DONE 7 (timebreak split + compare). Also: studio template group 'Dashboard patterns', column-dropdown options. NEXT: grouped forecast table (avg weekly last 12w × 30/60/90d + confidence) · "as of" data-date line on dashboards · data-source switch · AI generator writes {{period}} placeholders (render before validate in dash_* paths).
