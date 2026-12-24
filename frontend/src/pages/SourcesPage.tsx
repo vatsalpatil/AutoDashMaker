@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Bot, Braces, FolderTree, GitMerge, Maximize2, Minimize2, Plus } from 'lucide-react';
 import { BlendDialog } from '@/components/BlendDialog';
 import { RelationshipsPanel } from '@/components/RelationshipsPanel';
@@ -38,6 +38,8 @@ export default function SourcesPage() {
   const filters = useFieldFilters(DATASET_FIELDS);
   const [tab, setTab] = useState<Tab>('explorer');
   const [dialog, setDialog] = useState<{ open: boolean; editing: Source | null }>({ open: false, editing: null });
+  const [params, setParams] = useSearchParams();
+  const addType = params.get('add');   // deep link from an AI assistant
   const [blendOpen, setBlendOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [importing, setImporting] = useState<{ source: Source; object?: string } | null>(null);
@@ -64,9 +66,10 @@ export default function SourcesPage() {
       />
       <ErrorBanner message={s.error} />
 
-      <SourcePanel open={dialog.open} editing={dialog.editing} onClose={() => setDialog({ open: false, editing: null })} onSaved={s.reload} onFile={setPendingFile} />
+      <SourcePanel open={dialog.open || Boolean(addType)} editing={dialog.editing} initialType={addType}
+        onClose={() => { setDialog({ open: false, editing: null }); if (addType) setParams({}, { replace: true }); }} onSaved={s.reload} onFile={setPendingFile} />
 
-      {!dialog.open && <UploadDropzone onFile={(f) => { if (!pendingFile && !s.uploading) setPendingFile(f); }} busy={s.uploading} title="Drag a CSV, Parquet, Excel, or JSON file here" busyTitle="Uploading and ingesting dataset…" />}
+      {!dialog.open && !addType && <UploadDropzone onFile={(f) => { if (!pendingFile && !s.uploading) setPendingFile(f); }} busy={s.uploading} title="Drag a CSV, Parquet, Excel, or JSON file here" busyTitle="Uploading and ingesting dataset…" />}
 
       <div className="border-b pb-3">
         <UnderlineTabs<Tab>

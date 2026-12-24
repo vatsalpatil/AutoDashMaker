@@ -1,31 +1,56 @@
 """MCP tools for bringing data in and keeping it tidy: connect, import many tables, folders, push rows."""
 from __future__ import annotations
 
+from . import source_types
 from .schema import BOOL, OBJ, OBJS, STR, STRS, Api, S
 
 DATA_GUIDE = """
 Bringing data in (do this in as few calls as possible):
-a) You know the user's database connection (e.g. from their project's .env or their database tool): call
-   connect_source with type 'database' and config {url: 'postgresql://…' or 'mysql://…'}. It tests the connection,
-   saves it and returns the tables. Tell the user you are sending these credentials to Dashtor first, and prefer a
-   read-only database user. Never invent credentials.
-b) Then import_tables once with every table you need (or none = all), a folder, and folder_by_schema if useful.
-   Databases are linked live by default (instant, always current); mode 'copy' stores the rows.
-c) The database is only on the user's machine or private network (Dashtor cannot reach localhost): read the rows
-   with your own database tool and send them with upload_rows (one call per table, a few thousand rows each).
+a) describe_source_types (no argument lists every source: databases, cloud storage, Razorpay, Stripe, HubSpot, GitHub,
+   WooCommerce, Databricks, Power BI, APIs, Google Sheets…; with a type it gives the fields and where the user finds them).
+b) Ask the user only for the missing values (or read them from their project's .env). Say you are sending them to
+   Dashtor and prefer a read-only key. Never invent credentials. A user who would rather not paste a secret into chat
+   can use the in-app link that describe_source_types returns.
+c) connect_source once with import true (all tables) or a list of table names, and a folder: it checks the fields,
+   tests, saves and imports in one call. Running it again with the same name updates that source, no duplicate.
+d) The data is only on the user's machine or private network: read the rows with your own tool and send them with
+   upload_rows (one call per table, a few thousand rows each).
 Folders: any path like 'Project/Sales/Raw'. organize_datasets moves or renames many at once, rename_folder a whole
 folder. Look at list_datasets first and follow the folder structure the user already has."""
 
 
+async def _describe_types(api: Api, a: dict) -> dict:
+    return source_types.describe(str(a.get("type") or "").strip().lower(), api.public_url)
+
+
 async def _connect(api: Api, a: dict) -> dict:
-    body = {"name": a["name"], "type": a["type"], "config": a.get("config") or {}}
-    if "url" in body["config"] and body["type"] in ("database", "postgres", "mysql"):
-        body["config"] = {**body["config"], "connection_url": body["config"].pop("url")}
+    kind, config = str(a["type"]).strip().lower(), dict(a.get("config") or {})
+    if kind == "database" or (kind in ("postgres", "mysql") and "url" in config):
+        if "url" in config:
+            config["connection_url"] = config.pop("url")
+    elif kind not in source_types.SOURCE_TYPES:
+        return {"saved": False, "error": source_types.describe(kind, api.public_url)}
+    if "connection_url" not in config:
+        missing = source_types.missing_fields(kind, config)
+        if missing:
+            return {"saved": False, "missing": missing, "help": source_types.describe(kind, api.public_url)}
+    body = {"name": a["name"], "type": kind, "config": config}
+    same = next((s for s in await api.get("/api/sources") if s["name"] == a["name"] and s["type"] == kind), None)
+    if same:
+        body["source_id"] = same["id"]
     check = await api.post("/api/sources/test", body)
     if not check.get("ok"):
-        return {"saved": False, "error": check.get("detail") or check}
-    src = await api.post("/api/sources", body)
-    return {"saved": True, "source": src, "tables": (await api.get(f"/api/sources/{src['id']}/discover")).get("items")}
+        return {"saved": False, "error": check.get("detail") or check, "help": source_types.describe(kind, api.public_url)}
+    src = await (api.request("PATCH", f"/api/sources/{same['id']}", body) if same else api.post("/api/sources", body))
+    out = {"saved": True, "updated_existing": bool(same), "source": {k: src[k] for k in ("id", "name", "type")},
+           "tables": (await api.get(f"/api/sources/{src['id']}/discover")).get("items")}
+    wanted = a.get("import")
+    if wanted:
+        options = {k: a[k] for k in ("folder", "folder_by_schema", "mode") if a.get(k)}
+        if isinstance(wanted, list):
+            options["tables"] = wanted
+        out["import"] = await api.post(f"/api/sources/{src['id']}/import", options)
+    return out
 
 
 async def _upload_rows(api: Api, a: dict) -> dict:
@@ -34,13 +59,12 @@ async def _upload_rows(api: Api, a: dict) -> dict:
 
 
 DATA_TOOLS = [
-    ("connect_source", "Connect a data source: tests it first, saves it only if it works, returns its tables. "
-     "type database (config {url}) | postgres | mysql (host, port, database, user, password, ssl_mode) | databricks "
-     "(host, warehouse_id, token, catalog) | powerbi (tenant_id, client_id, client_secret, workspace_id) | rest "
-     "(url, method, headers) | graphql (url, query) | url | gsheets (url) | sqlite (path) | s3 (url s3://bucket/folder, "
-     "access_key, secret_key, endpoint, region) | razorpay (key_id, key_secret) | stripe (api_key) | hubspot (token) | "
-     "github (token, repo) | woocommerce (store_url, consumer_key, consumer_secret).",
-     S({"name": STR, "type": STR, "config": OBJ}, ("name", "type", "config")), _connect, False),
+    ("describe_source_types", "Every data source Dashtor can connect, and for one type its fields, where the user finds "
+     "them and an in-app link. Call before connect_source.", S({"type": STR}), _describe_types, True),
+    ("connect_source", "Connect any data source in one call: checks the fields, tests, saves (or updates the same name) "
+     "and lists its tables. import: true for every table, or a list of names; folder like 'Project/Sales'.",
+     S({"name": STR, "type": STR, "config": OBJ, "import": {"type": ["boolean", "array"], "items": STR},
+        "folder": STR, "folder_by_schema": BOOL, "mode": STR}, ("name", "type", "config")), _connect, False),
     ("list_source_tables", "List the tables a saved source offers.", S({"source_id": STR}, ("source_id",)),
      lambda api, a: api.get(f"/api/sources/{a['source_id']}/discover"), True),
     ("import_tables", "Add tables of a source as datasets, many in one call (omit tables = all of them). folder like "

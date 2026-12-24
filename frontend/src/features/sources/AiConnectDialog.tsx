@@ -5,10 +5,10 @@ import { Button, Dialog } from '@/components/ui/kit';
 import { BRAND_NAME } from '@/lib/brand';
 import { writeStorage } from '@/hooks/useLocalStorage';
 
-const PROMPT = `Use the ${BRAND_NAME} MCP tools to bring my database into ${BRAND_NAME}. Call "guide" first.
+const PROMPT = `Use the ${BRAND_NAME} MCP tools to bring my data into ${BRAND_NAME}. Call "guide" first.
 1. Look at the existing datasets and folders.
-2. Connect my database (tell me before you send its credentials, and use a read-only user). If it only runs on my computer or a private network, read the rows yourself and use upload_rows.
-3. Import the tables this project needs into folders like "<Project>/<Area>".
+2. Ask which sources I have (database, cloud storage, Razorpay, Stripe, HubSpot, WooCommerce, an API…). Call describe_source_types for each.
+3. Ask me only for the missing details (read-only keys), tell me before you send them, then connect_source and import into folders like "<Project>/<Area>". If data only lives on my computer, read it yourself and use upload_rows.
 4. Show me the folder tree you created.`;
 
 /** For people whose Claude / ChatGPT already reaches their database: a ready prompt that does the whole setup. */
@@ -21,7 +21,7 @@ export function AiConnectDialog({ open, onClose }: { open: boolean; onClose: () 
       <div className="flex w-[32rem] max-w-full flex-col gap-4 p-6">
         <div>
           <h2 className="text-lg font-semibold">Set up with your AI</h2>
-          <p className="text-sm text-muted-foreground">Claude, ChatGPT or another assistant can connect your database, import the tables and file them into folders.</p>
+          <p className="text-sm text-muted-foreground">Claude, ChatGPT or another assistant can connect your data sources, import the tables and file them into folders.</p>
         </div>
         <ol className="list-decimal pl-5 text-sm">
           <li>Connect your AI to {BRAND_NAME} once (Settings → Connect your AI).</li>
