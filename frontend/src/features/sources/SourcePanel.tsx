@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Plug, X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { Button, Card, Collapsible, TextArea, TextInput } from '@/components/ui/kit';
 import { SelectField as Select } from '@/components/common/SelectField';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
@@ -9,13 +9,15 @@ import { cn } from '@/lib/utils';
 import { FileField } from './FileField';
 import { SourceHelp } from './SourceHelp';
 import { SourceSplit } from './SourceSplit';
-import { SourceTypeCards } from './SourceTypeCards';
+import { SourceGallery } from './SourceGallery';
+import { SourcePicker } from './SourcePicker';
 import { SOURCE_SCHEMAS, buildPayload, defaultValues, familyOf, schemaOf, valuesFromSource, type Field } from './sourceSchemas';
 import { FamilySwitch } from './FamilySwitch';
 import { FormRows } from './FormRows';
 import { CATALOG } from './sourceCatalog';
 
 type Values = Record<string, Record<string, string>>;
+const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xls,.xlsb,.ods,.parquet,.json,.jsonl';
 
 /** Adding: the source list beside the form. Editing one connection: the form alone. */
 function Layout({ split, picked, list, children }: { split: boolean; picked: boolean; list: React.ReactNode; children: React.ReactNode }) {
@@ -38,6 +40,7 @@ export function SourcePanel({ open, editing, initialType, onClose, onSaved, onFi
   const [picked, setPicked] = useState(false);
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const top = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   // fresh form (or the saved source's values) every time the dialog opens
   useEffect(() => {
@@ -102,7 +105,11 @@ export function SourcePanel({ open, editing, initialType, onClose, onSaved, onFi
   };
 
   if (!open) return null;
-  const pick = (id: string) => { setType(id); setPicked(true); setTest(null); };
+  /** "Upload a file" opens the file chooser straight away; every other source opens its form. */
+  const pick = (id: string) => {
+    if (id === 'file' && onFile) return fileInput.current?.click();
+    setType(id); setPicked(true); setTest(null);
+  };
   const chosen = picked ? CATALOG.find((c) => c.id === type || family?.members.some((m) => m.id === c.id))?.id ?? null : null;
   const icon = picked ? CATALOG.find((c) => c.id === type || family?.members.some((m) => m.id === c.id))?.icon : null;
   const heading = `${editing ? 'Connection' : 'Connect'} ${family ? `a ${family.title}` : schema.label}`;
@@ -115,14 +122,10 @@ export function SourcePanel({ open, editing, initialType, onClose, onSaved, onFi
         </div>
 
         <Layout split={!editing} picked={picked} list={
-          <SourceTypeCards selected={chosen} onPick={pick} onFile={onFile && ((f) => { onClose(); onFile(f); })} />
+          <SourcePicker selected={chosen} onPick={pick} />
         }>
         {!picked ? (
-          <div className="flex h-full min-h-64 flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center">
-            <Plug className="size-6 text-primary" />
-            <p className="text-sm font-medium">Pick a source to connect it</p>
-            <p className="max-w-sm text-xs text-muted-foreground">Its form opens here. Any web API not listed works through REST or GraphQL.</p>
-          </div>
+          <SourceGallery onPick={pick} />
         ) : <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_18rem] @6xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-3">
         <div className="flex items-center gap-2.5">
@@ -158,6 +161,8 @@ export function SourcePanel({ open, editing, initialType, onClose, onSaved, onFi
         <SourceHelp entry={CATALOG.find((c) => c.id === chosen)} type={type} label={schema.label} hint={schema.hint} askAi={!editing && connectable} />
         </div>}
         </Layout>
+        <input ref={fileInput} type="file" accept={ACCEPT} className="hidden" aria-hidden tabIndex={-1}
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { onClose(); onFile?.(f); } }} />
       </div>
     </Card>
   );

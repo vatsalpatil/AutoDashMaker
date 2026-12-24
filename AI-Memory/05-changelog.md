@@ -482,3 +482,5 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-24 · Claude Code · features/sources, services/mcp/{data_tools,source_types} · source list beside its form; AI can describe + connect any source over MCP in one call.
 2026-12-24 · Claude Code · features/sources/{SourceSplit,SourceHelp,SourcePanel,FormRows} · draggable list/form divider, help column on wide screens.
 2026-12-24 · Claude Code · features/sources/SourceSplit · source list is as tall as the form, not the window.
+2026-12-24 · Claude Code · features/sources/{SourceSplit,SourceList} · panel height draggable; source categories collapsed by default.
+2026-12-24 · Claude Code · features/sources · picker redesign: four collapsible categories, no filter chips, source cards before a pick.
