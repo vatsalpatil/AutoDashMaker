@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { evenBottoms, fitLayout, gridPx, rowHeights, rowsFor, shouldResize } from '../src/features/dashboards/autoFit.ts';
+import { evenBottoms, fitLayout, rowHeights, rowsFor, shouldResize } from '../src/features/dashboards/autoFit.ts';
 
 const L = (i: string, x: number, y: number, w: number, h: number) => ({ i, x, y, w, h });
 
@@ -42,11 +42,6 @@ test('a row takes its tallest content; a chart neighbour follows but never colla
   const row = [L('T', 0, 0, 6, 20), L('P', 6, 0, 6, 20), L('C', 0, 20, 6, 20), L('S', 6, 20, 6, 20)];
   const out = rowHeights(row, new Map([['T', 12], ['P', 17], ['C', 6]]), 16);
   assert.deepEqual([out.get('T'), out.get('P'), out.get('C'), out.get('S')], [17, 17, 16, 16]);
-});
-
-test('table height follows rows and stops at one page', () => {
-  assert.ok(gridPx('table', 5) < gridPx('table', 20));
-  assert.equal(gridPx('table', 25), gridPx('table', 400));
 });
 
 test('a small hole under one column is filled; a big one and the page end are left alone', () => {

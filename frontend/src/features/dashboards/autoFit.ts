@@ -9,10 +9,9 @@ export interface Cell { i: string; x: number; y: number; w: number; h: number }
 /** Chart types whose content has a natural height (a list or a table), as opposed to charts that should fill the box. */
 export const AUTO_HEIGHT_TYPES = new Set(['ranked', 'quadrant', 'timebreak', 'reconcile', 'table', 'pivot']);
 
-/** Widget height in px for a grid-style widget, from its row count: title, toolbar, header, rows, total row, pager. */
-export function gridPx(type: 'table' | 'pivot', rows: number, small = false): number {
-  if (type === 'pivot') return 150 + (rows + 1) * (small ? 29 : 36);
-  return 212 + (Math.min(rows, 25) + 1) * 33;   // tables page at 25 rows
+/** Pivot widget height in px from its row count: title, toolbar, header, rows and total. (Tables are measured instead.) */
+export function pivotPx(rows: number, small = false): number {
+  return 150 + (rows + 1) * (small ? 29 : 36);
 }
 
 /**

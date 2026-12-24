@@ -6,10 +6,11 @@ import { BarChart3, Download, ExternalLink, GripVertical, Maximize2, MessageSqua
 import { useMeasure } from '@/hooks/useMeasure';
 import type { Widget } from '@/lib/types';
 import { useWidgetData } from './useWidgetData';
+import { useTableBodyHeight } from './useTableBodyHeight';
 import { DashboardFilterProvider } from './dashboardFilters';
 import { useWidgetFilter, WidgetFilter } from './WidgetFilter';
 import { WidgetBody } from './WidgetBody';
-import { AUTO_HEIGHT_TYPES, gridPx } from './autoFit';
+import { AUTO_HEIGHT_TYPES, pivotPx } from './autoFit';
 import { AutoHeightContext } from './autoHeightContext';
 import { HowCalculated } from './HowCalculated';
 import { DriversButton } from './DriversButton';
@@ -72,13 +73,21 @@ export function WidgetView({
   const auto = !!reportHeight && view === 'chart' && fit && AUTO_HEIGHT_TYPES.has(chart?.spec.type ?? '');
   const [contentRef, content] = useMeasure();
   const headRef = useRef<HTMLDivElement>(null);
-  // tables and pivots keep filling their box; their needed height follows from the row count
+  const noteRef = useRef<HTMLParagraphElement>(null);
+  // tables and pivots keep filling their box: a table's needed height is measured, a pivot's follows from its row count
   const type = chart?.spec.type;
-  const gridRows = !data || (type !== 'table' && type !== 'pivot') ? 0 : type === 'table' ? data.rows.length : new Set(data.rows.map((r) => r[String(chart!.spec.encoding.x)])).size;
+  const fills = type === 'table' || type === 'pivot';
+  const [tableRef, tablePx] = useTableBodyHeight(auto && type === 'table');
+  const pivotRows = data && type === 'pivot' ? new Set(data.rows.map((r) => r[String(chart!.spec.encoding.x)])).size : 0;
+  const small = chart?.spec.options?.tableFontSize === 'xs' || widget.settings?.tableFontSize === 'xs';
   useEffect(() => {
-    if (auto && gridRows) { reportHeight!(widget.id, gridPx(type as 'table' | 'pivot', gridRows, chart?.spec.options?.tableFontSize === 'xs' || widget.settings?.tableFontSize === 'xs')); return; }
-    if (auto && content.h > 0) reportHeight!(widget.id, content.h + (headRef.current?.offsetHeight ?? 28) + 4 + 24 + 12);   // + header gap, card + cell padding
-  }, [auto, content.h, gridRows, type, widget.id, reportHeight]);
+    if (!auto) return;
+    const chrome = (headRef.current?.offsetHeight ?? 28) + 4 + 24 + 12;   // header + gap, card + cell padding
+    if (type === 'pivot') { if (pivotRows) reportHeight!(widget.id, pivotPx(pivotRows, small)); return; }
+    const body = type === 'table' ? tablePx : content.h;
+    const noteH = type === 'table' ? noteRef.current?.offsetHeight ?? 0 : 0;
+    if (body > 0) reportHeight!(widget.id, body + chrome + noteH);
+  }, [auto, content.h, tablePx, pivotRows, small, type, widget.id, reportHeight]);
 
   const navigate = useNavigate();
   const explain = () => { sendToAsk(`Why did ${chart?.name ?? widget.title} change? Compare the latest month with the one before and show the biggest drivers.${data?.sql ? ` The number comes from this query, so use its formula:\n${data.sql}` : ''}`); navigate('/ask'); };
@@ -152,12 +161,12 @@ export function WidgetView({
       </div>
       <div ref={bodyRef} className={`min-h-0 flex-1 ${bodyOverflow}`}>
         <DashboardFilterProvider api={own.api}>
-        {auto && !gridRows
+        {auto && !fills
           ? <div ref={contentRef}><WidgetBody widget={widget} view={view} fit={fit} naturalHeight /></div>
-          : <WidgetBody widget={widget} height={bodySize.h} view={view} fit={fit} />}
+          : <div ref={tableRef} className="h-full"><WidgetBody widget={widget} height={bodySize.h} view={view} fit={fit} /></div>}
         </DashboardFilterProvider>
       </div>
-      {note && <p className="truncate pt-1 text-xs text-muted-foreground" title={note}>{note}</p>}
+      {note && <p ref={noteRef} className="truncate pt-1 text-xs text-muted-foreground" title={note}>{note}</p>}
     </div>
   );
 }

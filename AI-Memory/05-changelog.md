@@ -474,3 +474,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-24 · Claude · connectors/{databricks,powerbi,tabular,files}, services/workbooks, features/sources/explorer · folder-style Data Sources, Excel multi-sheet, Databricks + Power BI (fake-API tested); refresh survives rename.
 2026-12-24 · Claude · ResourceList, Pager, FieldCard, SourceHealth, explorer, routers/datasources · pages + Table/Grid on list tables; health tests only the shown connections.
 2026-12-24 · Claude · components/common/DataGrid.tsx · columns share spare width; pager hidden when rows fit one smallest page.
+2026-12-24 · Claude · dashboards/useTableBodyHeight, WidgetView, autoFit · table widgets size to the measured grid, not a row-count guess.
