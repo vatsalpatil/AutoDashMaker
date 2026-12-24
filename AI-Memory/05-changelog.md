@@ -480,3 +480,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-24 · Claude Code · features/sources/{SourceTable,SourceTypeCards} · Add-data picker is a compact table instead of cards.
 2026-12-24 · Claude Code · features/sources/{SourcePanel,FormRows,FamilySwitch} · connection form is a compact label/value table.
 2026-12-24 · Claude Code · features/sources, services/mcp/{data_tools,source_types} · source list beside its form; AI can describe + connect any source over MCP in one call.
+2026-12-24 · Claude Code · features/sources/{SourceSplit,SourceHelp,SourcePanel,FormRows} · draggable list/form divider, help column on wide screens.

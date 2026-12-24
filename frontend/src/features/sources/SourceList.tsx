@@ -10,7 +10,7 @@ export function SourceList({ entries, selected, onChoose }: {
   onChoose: (id: string) => void;
 }) {
   return (
-    <div className="max-h-[34rem] overflow-y-auto rounded-xl border bg-card">
+    <div className="min-h-0 overflow-y-auto rounded-xl border bg-card max-lg:max-h-[34rem] lg:flex-1">
       {entries.map((e, i) => (
         <Fragment key={e.id}>
           {e.category !== entries[i - 1]?.category && (

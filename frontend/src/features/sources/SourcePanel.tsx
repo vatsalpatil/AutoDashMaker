@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Info, Plug, X } from 'lucide-react';
+import { ArrowLeft, Plug, X } from 'lucide-react';
 import { Button, Card, Collapsible, TextArea, TextInput } from '@/components/ui/kit';
 import { SelectField as Select } from '@/components/common/SelectField';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { api } from '@/lib/api';
 import type { Source } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { AskAiButton } from './AskAiButton';
 import { FileField } from './FileField';
+import { SourceHelp } from './SourceHelp';
+import { SourceSplit } from './SourceSplit';
 import { SourceTypeCards } from './SourceTypeCards';
 import { SOURCE_SCHEMAS, buildPayload, defaultValues, familyOf, schemaOf, valuesFromSource, type Field } from './sourceSchemas';
 import { FamilySwitch } from './FamilySwitch';
@@ -15,6 +16,11 @@ import { FormRows } from './FormRows';
 import { CATALOG } from './sourceCatalog';
 
 type Values = Record<string, Record<string, string>>;
+
+/** Adding: the source list beside the form. Editing one connection: the form alone. */
+function Layout({ split, picked, list, children }: { split: boolean; picked: boolean; list: React.ReactNode; children: React.ReactNode }) {
+  return split ? <SourceSplit list={list} picked={picked}>{children}</SourceSplit> : <div className="@container">{children}</div>;
+}
 
 /** Add / edit a connection, inline on the Data Sources page. The form is rendered from SOURCE_SCHEMAS, one set of values per source type. */
 export function SourcePanel({ open, editing, initialType, onClose, onSaved, onFile }: {
@@ -108,19 +114,17 @@ export function SourcePanel({ open, editing, initialType, onClose, onSaved, onFi
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="size-4" /></button>
         </div>
 
-        <div className={cn(!editing && 'grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]')}>
-        {!editing && (
-          <div className={cn(picked && 'hidden lg:block')}>
-            <SourceTypeCards selected={chosen} onPick={pick} onFile={onFile && ((f) => { onClose(); onFile(f); })} />
-          </div>
-        )}
+        <Layout split={!editing} picked={picked} list={
+          <SourceTypeCards selected={chosen} onPick={pick} onFile={onFile && ((f) => { onClose(); onFile(f); })} />
+        }>
         {!picked ? (
-          <div className="hidden h-full min-h-64 flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center lg:flex">
+          <div className="flex h-full min-h-64 flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center">
             <Plug className="size-6 text-primary" />
             <p className="text-sm font-medium">Pick a source to connect it</p>
             <p className="max-w-sm text-xs text-muted-foreground">Its form opens here. Any web API not listed works through REST or GraphQL.</p>
           </div>
-        ) : <div className="flex min-w-0 max-w-3xl flex-col gap-3">
+        ) : <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_18rem] @6xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex min-w-0 flex-col gap-3">
         <div className="flex items-center gap-2.5">
           {!editing && (
             <button type="button" aria-label="Back to all sources" onClick={() => setPicked(false)} className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"><ArrowLeft className="size-4" /></button>
@@ -136,12 +140,7 @@ export function SourcePanel({ open, editing, initialType, onClose, onSaved, onFi
             <FormRows>{schema.fields.filter((f) => f.advanced).map(renderField)}</FormRows>
           </Collapsible>
         )}
-        {(schema.hint || (editing && schema.fields.some((f) => f.kind === 'password'))) && (
-          <p className="flex gap-2 text-xs text-muted-foreground">
-            <Info className="mt-px size-3.5 shrink-0" />
-            <span>{schema.hint} {editing && schema.fields.some((f) => f.kind === 'password') && 'Leave password blank to keep the stored one.'}</span>
-          </p>
-        )}
+        {editing && schema.fields.some((f) => f.kind === 'password') && <p className="text-xs text-muted-foreground">Leave password blank to keep the stored one.</p>}
 
         {(test || saveState.error || testState.error) && (
           <p className={cn('rounded-md px-3 py-1.5 text-xs', test?.ok ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive')}>
@@ -155,9 +154,10 @@ export function SourcePanel({ open, editing, initialType, onClose, onSaved, onFi
           <Button variant="ghost" label="Cancel" onClick={onClose} />
           {connectable && <Button variant="primary" label={editing ? 'Save changes' : 'Create'} onClick={() => save()} isDisabled={saveState.busy} />}
         </div>
-        {!editing && connectable && <AskAiButton type={type} label={schema.label} />}
-        </div>}
         </div>
+        <SourceHelp entry={CATALOG.find((c) => c.id === chosen)} type={type} label={schema.label} hint={schema.hint} askAi={!editing && connectable} />
+        </div>}
+        </Layout>
       </div>
     </Card>
   );

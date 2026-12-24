@@ -19,7 +19,7 @@ export function SourceTypeCards({ selected, onPick, onFile }: {
   const choose = (id: string) => (id === 'file' && onFile ? fileInput.current?.click() : onPick(id));
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2">
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-2 size-4 text-muted-foreground" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search sources…" aria-label="Search sources"
