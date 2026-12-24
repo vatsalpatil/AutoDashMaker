@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { groupRows, meaningOf, totalsOf, type Group, type Meaning } from '@/lib/tableSemantics';
+import { groupRows, meaningOf, totalsOf, type ArrowStyle, type ChangeOn, type Group, type Meaning } from '@/lib/tableSemantics';
 import { cn, fmt } from '@/lib/utils';
 import { SmartValue } from './SmartCell';
 import type { Painter } from '@/lib/tablePaint';
@@ -12,13 +12,15 @@ const MAX_ROWS_PER_GROUP = 200;
  * Rows nested under one or two columns, with subtotals on every group, a grand total, and expand / collapse.
  * The group columns become the first column; the rest keep their order.
  */
-export function GroupedTable({ columns, rows, by, labels = {}, format = fmt, paintOf }: {
+export function GroupedTable({ columns, rows, by, labels = {}, format = fmt, paintOf, signed, change }: {
   columns: string[];
   rows: Record<string, unknown>[];
   by: string[];
   labels?: Record<string, string>;
   format?: (v: unknown) => string;
   paintOf?: Painter;
+  signed?: Record<string, boolean>;
+  change?: { on: ChangeOn; arrow: ArrowStyle };
 }) {
   const rest = useMemo(() => columns.filter((c) => !by.includes(c)), [columns, by]);
   const meanings = useMemo(() => Object.fromEntries(rest.map((c) => [c, meaningOf(c, rows.slice(0, 200).map((r) => r[c]))])) as Record<string, Meaning>, [rest, rows]);
@@ -30,7 +32,7 @@ export function GroupedTable({ columns, rows, by, labels = {}, format = fmt, pai
   const isOpen = (g: Group) => open[g.path] ?? all;
   const title = (c: string) => labels[c] || c.replace(/_/g, ' ');
   const right = (c: string) => numeric.includes(c) && 'text-right tabular-nums';
-  const value = (c: string, v: unknown) => <SmartValue meaning={meanings[c]} column={c} value={v} format={format} />;
+  const value = (c: string, v: unknown) => <SmartValue meaning={signed?.[c] !== undefined && meanings[c] !== 'gap' ? 'change' : meanings[c]} column={c} value={v} format={format} changeOn={change?.on} arrow={change?.arrow} />;
 
   const render = (g: Group, depth: number): React.ReactNode => (
     <Fragment key={g.path}>

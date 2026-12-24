@@ -487,3 +487,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-25 · Claude Code · lib/tableSemantics, common/{DataGrid,GroupedTable,SmartCell}, services/table_patterns · smart table cells, nested group rows, AI table guide (learned from owner's ERP).
 2026-12-25 · Claude Code · render/PivotTable, lib/tableSemantics · pivot column colour bands and two-way heatmap with a viewer toggle.
 2026-12-25 · Claude Code · lib/tablePaint, common/ColourMenu, DataGrid, GroupedTable · colour columns, rows and values in every result table.
+2026-12-25 · Claude Code · tables · no value bars on +/- columns; arrow styles; colour on number or cell; growth totals are no longer summed.

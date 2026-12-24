@@ -2,7 +2,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { DataGridColumnHeader } from '@/components/reui/data-grid/data-grid-column-header';
 import type { DataGridFeatures } from '@/components/reui/data-grid/data-grid';
 import { fmt, plainDate } from '@/lib/utils';
-import { decorate, meaningOf } from '@/lib/tableSemantics';
+import { decorate, meaningOf, type ArrowStyle, type ChangeOn } from '@/lib/tableSemantics';
 import { SmartValue } from './SmartCell';
 import type { Paint, Painter } from '@/lib/tablePaint';
 import { ColumnFilter, type FilterValue } from './ColumnFilter';
@@ -21,7 +21,9 @@ export interface TableLook {
   smart?: boolean;           // style by column meaning (badges, ▲▼, gaps); on unless false
   groupBy?: string[];        // start nested under these columns
   paint?: Paint;             // starting colours (the viewer can change them)
-  paintOf?: Painter;         // set by the grid from the viewer's current colours
+  paintOf?: Painter;
+  signed?: Record<string, boolean>;  // columns drawn as positive / negative
+  change?: { on: ChangeOn; arrow: ArrowStyle };         // set by the grid from the viewer's current colours
 }
 
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(v);
@@ -54,8 +56,8 @@ export function buildColumns(columns: string[], rows: Row[], leftAlign = false, 
     const values = sample.map((r) => r[c]).filter((v) => v !== null && v !== undefined && v !== '');
     const numeric = values.length > 0 && values.every(isNum);
     const title = look.labels?.[c] || c;
-    const max = look.bars && numeric ? Math.max(0, ...rows.map((r) => Math.abs(Number(r[c]) || 0))) : 0;
-    const meaning = meaningOf(c, values);
+    const meaning = look.signed?.[c] !== undefined && meaningOf(c, values) !== 'gap' ? 'change' : meaningOf(c, values);
+    const max = look.bars && numeric && meaning !== 'change' && meaning !== 'gap' && !rows.some((r) => Number(r[c]) < 0) ? Math.max(0, ...rows.map((r) => Math.abs(Number(r[c]) || 0))) : 0;
     const kind: ColKind = numeric ? 'num' : values.length > 0 && values.every(isDate) ? 'date' : 'text';
     const counts = new Map<string, number>();
     for (const r of rows) { const t = cellText(r[c]); counts.set(t, (counts.get(t) ?? 0) + 1); }
@@ -86,7 +88,7 @@ export function buildColumns(columns: string[], rows: Row[], leftAlign = false, 
         return (
           <span className={`relative block ${bleed} ${numeric && !leftAlign ? 'text-right tabular-nums' : look.wrap ? 'whitespace-normal break-words' : 'truncate'}`} title={cellText(v)} style={{ ...fill, ...style }}>
             {max > 0 && <span className="absolute inset-y-0.5 left-0 -z-0 rounded-sm bg-primary/15" style={{ width: `${(Math.abs(Number(v) || 0) / max) * 100}%` }} />}
-            <span className="relative">{smart ? <SmartValue meaning={meaning} column={c} value={v} format={() => text} /> : text}</span>
+            <span className="relative">{smart ? <SmartValue meaning={meaning} column={c} value={v} format={() => text} changeOn={look.change?.on} arrow={look.change?.arrow} /> : text}</span>
           </span>
         );
       },

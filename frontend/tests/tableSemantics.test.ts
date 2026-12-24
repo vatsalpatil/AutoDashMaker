@@ -57,3 +57,7 @@ test('shade strength and which direction is bad', () => {
   assert.equal(badWhenUp('qty_diff'), true);
   assert.equal(badWhenUp('revenue'), false);
 });
+
+test('growth percentages are never summed', () => {
+  assert.equal(totalsOf([{ 'Growth %': 10 }, { 'Growth %': 30 }], ['Growth %'])['Growth %'], 20);
+});

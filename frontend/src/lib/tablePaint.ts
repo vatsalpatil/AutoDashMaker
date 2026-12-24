@@ -6,16 +6,21 @@
 export const PAINTS: Record<string, string> = {
   blue: 'var(--primary)', green: 'var(--success)', amber: 'var(--warning)', red: 'var(--destructive)', purple: 'var(--chart-4)',
 };
-export interface Paint { columns: Record<string, string>; rowBy: string }
+export interface Paint {
+  columns: Record<string, string>;   // column -> colour name, 'heat', or 'sign' (treat as positive / negative)
+  rowBy: string;
+  changeOn?: string;                 // 'text' (default) | 'cell' | 'both' | 'none'
+  arrow?: string;                    // a key of ARROWS in tableSemantics (default 'triangle')
+}
 export interface ColumnRange { min: number; max: number }
 
-export function parsePaint(columns: unknown, rowBy: unknown): Paint {
+export function parsePaint(columns: unknown, rowBy: unknown, changeOn?: unknown, arrow?: unknown): Paint {
   const out: Record<string, string> = {};
   for (const part of String(columns ?? '').split(';')) {
     const [name, choice] = part.split('=').map((s) => s?.trim());
     if (name && choice) out[name] = choice;
   }
-  return { columns: out, rowBy: String(rowBy ?? '').trim() };
+  return { columns: out, rowBy: String(rowBy ?? '').trim(), changeOn: String(changeOn || 'text'), arrow: String(arrow || 'triangle') };
 }
 
 const number = (v: unknown) => (v === null || v === undefined || v === '' ? Number.NaN : Number(v));
@@ -58,11 +63,28 @@ export function rowPaint(value: unknown, order: string[]): string | undefined {
   return tint(`var(--chart-${(Math.max(0, order.indexOf(v)) % 8) + 1})`, 12);
 }
 
-/** One function the tables call per cell: the column's own colour wins over the row's. */
-export function painter(paint: Paint, columns: string[], rows: Record<string, unknown>[]) {
-  const ranges = columnRanges(columns.filter((c) => paint.columns[c]), rows);
+/** Cell background of a positive / negative value: green or red by which way is good, stronger for bigger moves.
+ *  Square-rooted, so one huge outlier does not wash every other cell out. */
+export function signPaint(value: unknown, largest: number, badUp: boolean): string | undefined {
+  const n = number(value);
+  if (!Number.isFinite(n) || n === 0 || !(largest > 0)) return undefined;
+  return tint((n > 0) !== badUp ? PAINTS.green : PAINTS.red, 8 + Math.sqrt(Math.min(1, Math.abs(n) / largest)) * 40);
+}
+
+/**
+ * One function the tables call per cell: the column's own colour wins, then positive / negative shading, then the row.
+ * `signed` = the positive / negative columns, each with "is a rise bad news".
+ */
+export function painter(paint: Paint, columns: string[], rows: Record<string, unknown>[], signed: Record<string, boolean> = {}) {
+  const fillSigned = paint.changeOn === 'cell' || paint.changeOn === 'both';
+  const ranges = columnRanges(columns.filter((c) => paint.columns[c] || (fillSigned && c in signed)), rows);
   const order = paint.rowBy ? [...new Set(rows.map((r) => String(r[paint.rowBy] ?? '')))] : [];
-  return (column: string, value: unknown, row?: Record<string, unknown>) =>
-    cellPaint(paint.columns[column], value, ranges[column]) ?? (paint.rowBy && row ? rowPaint(row[paint.rowBy], order) : undefined);
+  return (column: string, value: unknown, row?: Record<string, unknown>) => {
+    const choice = paint.columns[column] === 'sign' ? undefined : paint.columns[column];
+    const range = ranges[column];
+    const sign = !choice && fillSigned && column in signed && range
+      ? signPaint(value, Math.max(Math.abs(range.min), Math.abs(range.max)), signed[column]) : undefined;
+    return cellPaint(choice, value, range) ?? sign ?? (paint.rowBy && row ? rowPaint(row[paint.rowBy], order) : undefined);
+  };
 }
 export type Painter = ReturnType<typeof painter>;

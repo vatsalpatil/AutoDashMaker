@@ -36,6 +36,13 @@ export function statusTone(value: string): Tone {
   return WORDS.find(([, re]) => re.test(value))?.[0] ?? 'info';
 }
 
+/** How change values are drawn: where the colour goes, and which arrow. */
+export type ChangeOn = 'text' | 'cell' | 'both' | 'none';
+export const ARROWS = {
+  triangle: ['▲', '▼'], line: ['↑', '↓'], diagonal: ['↗', '↘'], sign: ['+', ''], none: ['', ''],
+} as const;
+export type ArrowStyle = keyof typeof ARROWS;
+
 export interface Decor { tone?: Tone; arrow?: '▲' | '▼'; badge?: boolean; tint?: boolean }
 
 /** How one cell should look. Zero is quiet everywhere, so the values that matter stand out. */
@@ -90,7 +97,7 @@ export function totalsOf(rows: Record<string, unknown>[], columns: string[]): Re
   return Object.fromEntries(columns.map((c) => {
     const s = sum(c);
     if (!s) return [c, null];
-    const averaged = RATE.test(c) || PERCENT_CHANGE.test(c);
+    const averaged = RATE.test(c) || PERCENT_CHANGE.test(c) || /growth|%/i.test(c);
     return [c, exactChange(c) ?? (averaged ? s.total / s.count : s.total)];
   }));
 }

@@ -2,6 +2,7 @@ import type { Table } from '@tanstack/react-table';
 import type { DataGridFeatures } from '@/components/reui/data-grid/data-grid';
 import { DataGridTableFootRow, DataGridTableFootRowCell } from '@/components/reui/data-grid/data-grid-table';
 import { AVERAGED, CALCS, aggregate, type Agg } from '@/features/charts/chartData';
+import { totalsOf } from '@/lib/tableSemantics';
 import type { Row } from './dataGridColumns';
 
 const isNum = (v: unknown) => v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v));
@@ -12,12 +13,14 @@ const fmt = (n: number) => (Number.isFinite(n) ? n.toLocaleString(undefined, { m
 export function DataGridTotals({ table, calc, onCalc }: { table: Table<DataGridFeatures, Row>; calc: Agg | 'auto'; onCalc: (c: Agg | 'auto') => void }) {
   const rows = table.getPrePaginatedRowModel().rows.map((r) => r.original as Row);
   const cols = [...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns(), ...table.getEndVisibleLeafColumns()];
+  // 'auto': sums, but percentages and growth are never added up (a % change comes from the two totals when both are here)
+  const auto = totalsOf(rows, cols.map((c) => c.id));
   return (
     <DataGridTableFootRow>
       {cols.map((c, k) => {
         const vals = rows.map((r) => r[c.id]);
         const numeric = vals.some(isNum) && vals.every((v) => v === null || v === undefined || v === '' || isNum(v));
-        const agg: Agg = calc === 'auto' ? (AVERAGED.test(c.id) ? 'avg' : 'sum') : calc;
+        const agg: Agg = calc === 'auto' ? 'avg' : calc;
         if (k === 0) {
           return (
             <DataGridTableFootRowCell key={c.id} className="font-semibold text-foreground">
@@ -31,7 +34,7 @@ export function DataGridTotals({ table, calc, onCalc }: { table: Table<DataGridF
         }
         return (
           <DataGridTableFootRowCell key={c.id} className="text-right font-semibold tabular-nums text-foreground">
-            {numeric ? fmt(aggregate(vals.filter(isNum).map(Number), agg)) : ''}
+            {numeric ? fmt(calc === 'auto' && !AVERAGED.test(c.id) ? auto[c.id] ?? Number.NaN : aggregate(vals.filter(isNum).map(Number), agg)) : ''}
           </DataGridTableFootRowCell>
         );
       })}

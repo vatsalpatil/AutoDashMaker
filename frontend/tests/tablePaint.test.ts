@@ -18,3 +18,14 @@ test('a column colour wins over the row colour; status rows keep their meaning',
   assert.ok(paint('s', 'Cancelled', rows[0])!.includes('--destructive'));
   assert.ok(paint('s', 'Live', rows[1])!.includes('--success'));
 });
+
+test('positive / negative shading goes on the cell only when asked, red for the bad direction', () => {
+  const rows = [{ growth: 8 }, { growth: -4 }, { growth: 300 }];
+  const text = painter(parsePaint('', '', 'text'), ['growth'], rows, { growth: false });
+  assert.equal(text('growth', 8, rows[0]), undefined);
+  const cell = painter(parsePaint('', '', 'cell'), ['growth'], rows, { growth: false });
+  assert.ok(cell('growth', 8, rows[0])!.includes('--success'));
+  assert.ok(cell('growth', -4, rows[1])!.includes('--destructive'));
+  const returns = painter(parsePaint('', '', 'cell'), ['growth'], rows, { growth: true });
+  assert.ok(returns('growth', 8, rows[0])!.includes('--destructive'));
+});
