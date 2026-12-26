@@ -489,3 +489,4 @@ Format: `YYYY-MM-DD · tool · files · what + why`
 2026-12-25 · Claude Code · lib/tablePaint, common/ColourMenu, DataGrid, GroupedTable · colour columns, rows and values in every result table.
 2026-12-25 · Claude Code · tables · no value bars on +/- columns; arrow styles; colour on number or cell; growth totals are no longer summed.
 2026-12-25 · Claude Code · render/PivotTable, common/ColourMenu · pivots have the same Colour menu, arrows and number/cell colouring.
+- 2026-12-26 · frontend/src/pages/SettingsPage.tsx, features/settings/settingsSections.ts, features/settings/SettingsNav.tsx · Settings redesigned: grouped sidebar (AI & data / Workspace / Personal) with icons, section header with description, mobile chip row; Account hidden without sign-in.
