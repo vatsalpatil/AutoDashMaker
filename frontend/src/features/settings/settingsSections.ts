@@ -1,12 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
-import { Bot, Gauge, Palette, Plug, UserRound, Webhook } from 'lucide-react';
+import { Bot, Gauge, LayoutGrid, Palette, Plug, UserRound, Webhook } from 'lucide-react';
 
-export type SettingsSectionId = 'ai' | 'usage' | 'connect' | 'integrations' | 'appearance' | 'account';
+export type SettingsSectionId = 'overview' | 'ai' | 'usage' | 'connect' | 'integrations' | 'appearance' | 'account';
 
 export interface SettingsSection {
   id: SettingsSectionId;
   label: string;
-  group: 'AI & data' | 'Workspace' | 'Personal';
+  group: 'Home' | 'AI & data' | 'Workspace' | 'Personal';
   icon: LucideIcon;
   title: string;
   description: string;
@@ -15,6 +15,11 @@ export interface SettingsSection {
 
 /** Every settings section, in sidebar order. `account` sections only show when sign-in is on. */
 export const SETTINGS_SECTIONS: SettingsSection[] = [
+  {
+    id: 'overview', label: 'Overview', group: 'Home', icon: LayoutGrid,
+    title: 'Settings',
+    description: 'Everything that configures this workspace and your own preferences.',
+  },
   {
     id: 'ai', label: 'AI models', group: 'AI & data', icon: Bot,
     title: 'AI models',
@@ -47,7 +52,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
 ];
 
-export const SETTINGS_GROUPS: SettingsSection['group'][] = ['AI & data', 'Workspace', 'Personal'];
+export const SETTINGS_GROUPS: SettingsSection['group'][] = ['Home', 'AI & data', 'Workspace', 'Personal'];
 
 export function findSection(id: string): SettingsSection | undefined {
   return SETTINGS_SECTIONS.find((s) => s.id === id);

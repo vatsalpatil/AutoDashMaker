@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { ResourceList } from '@/components/common/ResourceList';
-import { Button, Card, TextInput } from '@/components/ui/kit';
+import { Button, TextInput } from '@/components/ui/kit';
+import { SettingsBlock } from './ui/SettingsBlock';
 import { useApi } from '@/hooks/useApi';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { api } from '@/lib/api';
@@ -27,9 +28,7 @@ export default function WebhookSettings() {
   });
 
   return (
-    <Card padding={4}>
-      <h2 className="font-semibold">Receive data (incoming webhooks)</h2>
-      <p className="mb-3 text-sm text-muted-foreground">Another app sends JSON to a secret URL and the rows are added to a dataset with the same name.</p>
+    <SettingsBlock title="Incoming webhooks" description="Another app sends JSON to a secret URL and the rows are added to a dataset with the same name.">
       <ErrorBanner message={creating.error ?? removing.error ?? hooks.error} />
       <ResourceList items={hooks.data ?? []} empty={{ title: 'No webhooks yet' }}
         columns={[
@@ -49,6 +48,6 @@ export default function WebhookSettings() {
           <code className="mt-2 block break-all text-xs text-muted-foreground">{`curl -X POST ${url} -d '[{"item":"tea","qty":2}]'`}</code>
         </div>
       )}
-    </Card>
+    </SettingsBlock>
   );
 }

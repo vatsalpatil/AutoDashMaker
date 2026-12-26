@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { ResourceList } from '@/components/common/ResourceList';
-import { Badge, Button, Card, TextInput } from '@/components/ui/kit';
+import { Badge, Button, TextInput } from '@/components/ui/kit';
+import { SettingsBlock } from './ui/SettingsBlock';
 import { useApi } from '@/hooks/useApi';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { api } from '@/lib/api';
@@ -36,9 +37,7 @@ export default function ChannelSettings() {
   const spec = KINDS[kind];
 
   return (
-    <Card padding={4}>
-      <h2 className="font-semibold">Send notifications to</h2>
-      <p className="mb-3 text-sm text-muted-foreground">Alerts, reports and sync failures always show under the bell. Add a channel to get them elsewhere too.</p>
+    <SettingsBlock title="Notification channels" description="Alerts, reports and sync failures always show under the bell. Add a channel to get them elsewhere too.">
       <ErrorBanner message={adding.error ?? acting.error ?? channels.error} />
       {note && <p className="mb-2 text-sm text-primary">{note}</p>}
       <ResourceList items={channels.data ?? []} empty={{ title: 'No channels yet' }}
@@ -66,6 +65,6 @@ export default function ChannelSettings() {
       <div className="mt-3">
         <Button variant="primary" label={adding.busy ? 'Adding…' : `Add ${spec.label}`} onClick={() => add()} isDisabled={adding.busy || spec.fields.some(([k]) => !config[k]?.trim())} />
       </div>
-    </Card>
+    </SettingsBlock>
   );
 }

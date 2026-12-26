@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PreviewSelect } from './PreviewSelect';
 import { SelectField } from '@/components/common/SelectField';
 import { Sun, Moon, Monitor } from 'lucide-react';
+import { SettingsBlock, SettingRow } from './ui/SettingsBlock';
 import {
   ACCENTS,
   FONTS,
@@ -24,6 +25,7 @@ const MODES: { value: ThemeMode; label: string; Icon: typeof Sun }[] = [
   { value: 'system', label: 'System', Icon: Monitor },
 ];
 
+/** Settings → Appearance. Preferences are stored on this device and apply instantly. */
 export default function ThemeSettings() {
   const [prefs, setPrefs] = useState<ThemePrefs>(() => loadPrefs());
 
@@ -41,120 +43,96 @@ export default function ThemeSettings() {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6 shadow-xs ">
-      <h2 className="text-lg font-semibold text-foreground">Appearance</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Customize theme, accent color, density, and text size. Changes apply instantly.
-      </p>
+    <div className="flex flex-col gap-6">
+      <SettingsBlock title="Mode" description="Light, dark, or follow your system.">
+        <SettingRow label="Theme mode">
+          <Segmented label="" value={prefs.mode} options={MODES.map((m) => m.value)} labels={Object.fromEntries(MODES.map((m) => [m.value, m.label]))}
+            icons={Object.fromEntries(MODES.map((m) => [m.value, m.Icon]))} onChange={(mode) => update({ mode })} />
+        </SettingRow>
+        <SettingRow label="Colour theme" hint="The palette used for surfaces and text.">
+          <PreviewSelect
+            className=""
+            label=""
+            value={familyOf(prefs.preset)?.id ?? ''}
+            groups={[{ options: FAMILIES.map((f) => ({ value: f.id, label: f.name, swatch: <Dots colors={[swatchOf(f.light, 0), swatchOf(f.light, 1), swatchOf(f.dark, 0)]} /> })) }]}
+            onChange={(id) => { const f = FAMILIES.find((x) => x.id === id); if (f) update({ preset: f.light }); }}
+            onPreview={(id) => { const f = FAMILIES.find((x) => x.id === id); applyPrefs(f ? { ...prefsRef.current, preset: f.light } : prefsRef.current); }}
+          />
+        </SettingRow>
+        <SettingRow label="Accent colour" hint="Buttons, links and highlights.">
+          <PreviewSelect
+            className=""
+            label=""
+            value={prefs.accent}
+            groups={[{ options: ACCENTS.map((a) => ({ value: a.name, label: a.name[0].toUpperCase() + a.name.slice(1), swatch: <Dots colors={[a.hex]} /> })) }]}
+            onChange={(name) => update({ accent: name as ThemePrefs['accent'] })}
+            onPreview={(name) => applyPrefs(name ? { ...prefsRef.current, accent: name as ThemePrefs['accent'] } : prefsRef.current)}
+          />
+        </SettingRow>
+      </SettingsBlock>
 
-      {/* Font family */}
-      <div className="mt-6 max-w-xs">
-        <SelectField label="Font" value={prefs.font} onChange={(e) => update({ font: e.target.value as FontFamily })}>
-          {FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-        </SelectField>
-      </div>
+      <SettingsBlock title="Text" description="Typeface and size across the app.">
+        <SettingRow label="Font">
+          <div className="w-56">
+            <SelectField label="" value={prefs.font} onChange={(e) => update({ font: e.target.value as FontFamily })}>
+              {FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+            </SelectField>
+          </div>
+        </SettingRow>
+        <SettingRow label="Text size" hint={`${Math.round(prefs.fontScale * 100)}% of default`}>
+          <div className="flex w-56 items-center gap-3">
+            <input
+              aria-label="Text size"
+              type="range"
+              min={FONT_MIN}
+              max={FONT_MAX}
+              step={0.01}
+              value={prefs.fontScale}
+              onChange={(e) => update({ fontScale: Number(e.target.value) })}
+              className="w-full accent-foreground"
+            />
+            <button type="button" onClick={() => update({ fontScale: 1 })} className="shrink-0 text-xs text-muted-foreground hover:text-foreground">Reset</button>
+          </div>
+        </SettingRow>
+      </SettingsBlock>
 
-      {/* Font scale */}
-      <div className="mt-6">
-        <div className="flex items-center justify-between">
-          <label
-            htmlFor="theme-font-scale"
-            className="text-sm font-medium text-foreground"
-          >
-            Font size
-          </label>
-          <span className="text-sm tabular-nums text-muted-foreground">
-            {Math.round(prefs.fontScale * 100)}%
-          </span>
-        </div>
-        <input
-          id="theme-font-scale"
-          type="range"
-          min={FONT_MIN}
-          max={FONT_MAX}
-          step={0.01}
-          value={prefs.fontScale}
-          onChange={(e) => update({ fontScale: Number(e.target.value) })}
-          className="mt-2 w-full accent-foreground "
-        />
-        <div className="mt-1 flex justify-between text-xs text-muted-foreground/70">
-          <span>{Math.round(FONT_MIN * 100)}%</span>
-          <button type="button" onClick={() => update({ fontScale: 1 })} className="hover:text-foreground">Default 100%</button>
-          <span>{Math.round(FONT_MAX * 100)}%</span>
-        </div>
-      </div>
-
-      {/* Mode */}
-      <div className="mt-6">
-        <label className="block text-sm font-medium text-foreground">Theme</label>
-        <div className="mt-2 inline-flex rounded-lg border border-border bg-muted p-1 ">
-          {MODES.map(({ value, label, Icon }) => {
-            const active = prefs.mode === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                onClick={() => update({ mode: value })}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-card text-foreground shadow-xs '
-                    : 'text-muted-foreground hover:text-foreground '
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Theme + Accent colour share one row (they wrap onto two lines on a narrow screen) */}
-      <div className="mt-6 flex flex-wrap items-start gap-x-10 gap-y-6">
-        <PreviewSelect
-          className=""
-          label="Theme"
-          value={familyOf(prefs.preset)?.id ?? ''}
-          groups={[{ options: FAMILIES.map((f) => ({ value: f.id, label: f.name, swatch: <Dots colors={[swatchOf(f.light, 0), swatchOf(f.light, 1), swatchOf(f.dark, 0)]} /> })) }]}
-          onChange={(id) => { const f = FAMILIES.find((x) => x.id === id); if (f) update({ preset: f.light }); }}
-          onPreview={(id) => { const f = FAMILIES.find((x) => x.id === id); applyPrefs(f ? { ...prefsRef.current, preset: f.light } : prefsRef.current); }}
-        />
-        <PreviewSelect
-          className=""
-          label="Accent color"
-          value={prefs.accent}
-          groups={[{ options: ACCENTS.map((a) => ({ value: a.name, label: a.name[0].toUpperCase() + a.name.slice(1), swatch: <Dots colors={[a.hex]} /> })) }]}
-          onChange={(name) => update({ accent: name as ThemePrefs['accent'] })}
-          onPreview={(name) => applyPrefs(name ? { ...prefsRef.current, accent: name as ThemePrefs['accent'] } : prefsRef.current)}
-        />
-      </div>
-
-      {/* Density + Corner radius share one row too */}
-      <div className="mt-6 flex flex-wrap items-start gap-x-10 gap-y-6">
-        <Segmented className="" label="Density" value={prefs.density} options={['comfortable', 'compact'] as const} onChange={(density) => update({ density })} />
-        <Segmented className="" label="Corner radius" value={prefs.radius} options={['sharp', 'rounded', 'round'] as const} onChange={(radius) => update({ radius })} />
-      </div>
-    </section>
+      <SettingsBlock title="Layout" description="How much space content takes and how rounded it looks.">
+        <SettingRow label="Density" hint="Compact fits more rows on screen.">
+          <Segmented label="" value={prefs.density} options={['comfortable', 'compact'] as const} onChange={(density) => update({ density })} />
+        </SettingRow>
+        <SettingRow label="Corner radius">
+          <Segmented label="" value={prefs.radius} options={['sharp', 'rounded', 'round'] as const} onChange={(radius) => update({ radius })} />
+        </SettingRow>
+      </SettingsBlock>
+    </div>
   );
 }
 
-/** Labelled single-choice pill toggle. */
-function Segmented<T extends string>({ label, value, options, labels, onChange, className = 'mt-6' }: { label: string; value: T; options: readonly T[]; labels?: Record<string, string>; onChange: (v: T) => void; className?: string }) {
+/** Single-choice pill toggle used by the appearance rows. */
+function Segmented<T extends string>({ value, options, labels, icons, onChange }: {
+  label: string;
+  value: T;
+  options: readonly T[];
+  labels?: Record<string, string>;
+  icons?: Record<string, typeof Sun>;
+  onChange: (v: T) => void;
+}) {
   return (
-    <div className={className}>
-      <label className="block text-sm font-medium text-foreground">{label}</label>
-      <div className="mt-2 inline-flex max-w-full flex-wrap rounded-lg border border-border bg-muted p-1">
-        {options.map((o) => (
+    <div className="inline-flex max-w-full flex-wrap rounded-lg border bg-muted p-1">
+      {options.map((o) => {
+        const Icon = icons?.[o];
+        return (
           <button
             key={o}
             type="button"
             onClick={() => onChange(o)}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors ${value === o ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors ${value === o ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
           >
+            {Icon && <Icon className="size-4" aria-hidden />}
             {labels?.[o] ?? o}
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -166,4 +144,3 @@ function Dots({ colors }: { colors: string[] }) {
     </span>
   );
 }
-
